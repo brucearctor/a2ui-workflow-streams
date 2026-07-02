@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from src.order_tracking.types import OrderState
 
-CATALOG_ID = 'https://a2ui.org/specification/v0_9/basic_catalog.json'
+CATALOG_ID = 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json'
 SURFACE_ID = 'order'
 VERSION = 'v0.9'
 
@@ -64,11 +64,33 @@ def create_order_surface() -> list[dict]:
     ]
 
 
-def build_order_components() -> list[dict]:
+def build_order_components(state: OrderState) -> list[dict]:
     """Return an updateComponents message with the full component tree.
 
-    Components use string IDs for children references (flat list).
+    Items are generated as explicit components (not templates) since they
+    are fixed at order creation and this is more portable across renderers.
     """
+    # Generate per-item components
+    item_row_ids = []
+    item_components: list[dict] = []
+    for i, item in enumerate(state.items):
+        row_id = f'item_row_{i}'
+        name_id = f'item_name_{i}'
+        qty_id = f'item_qty_{i}'
+        price_id = f'item_price_{i}'
+        item_row_ids.append(row_id)
+        item_components.extend([
+            {
+                'id': row_id,
+                'component': 'Row',
+                'children': [name_id, qty_id, price_id],
+                'justify': 'spaceBetween',
+            },
+            {'id': name_id, 'component': 'Text', 'text': item.name, 'variant': 'body'},
+            {'id': qty_id, 'component': 'Text', 'text': f'×{item.qty}', 'variant': 'caption'},
+            {'id': price_id, 'component': 'Text', 'text': f'${item.price * item.qty:.2f}', 'variant': 'body'},
+        ])
+
     components = [
         # Root layout
         {'id': 'root', 'component': 'Column', 'children': ['status_card', 'items_card', 'actions']},
@@ -87,26 +109,13 @@ def build_order_components() -> list[dict]:
         {'id': 'stage_delivered', 'component': 'Text', 'text': _stage_text('delivered'), 'variant': 'caption'},
         {'id': 'eta_text', 'component': 'Text', 'text': {'path': '/eta'}, 'variant': 'body'},
 
-        # Items card
+        # Items card — explicit item rows (no template)
         {'id': 'items_card', 'component': 'Card', 'child': 'items_column'},
-        {'id': 'items_column', 'component': 'Column', 'children': ['items_header', 'items_list', 'divider_1', 'total_text']},
+        {'id': 'items_column', 'component': 'Column', 'children': ['items_header', *item_row_ids, 'divider_1', 'total_text']},
         {'id': 'items_header', 'component': 'Text', 'text': 'Your Items', 'variant': 'h4'},
-        {
-            'id': 'items_list',
-            'component': 'Column',
-            'children': {'path': '/items', 'componentId': 'item_row_template'},
-        },
-        {
-            'id': 'item_row_template',
-            'component': 'Row',
-            'children': ['item_name', 'item_qty', 'item_price'],
-            'justify': 'spaceBetween',
-        },
-        {'id': 'item_name', 'component': 'Text', 'text': {'path': 'name'}, 'variant': 'body'},
-        {'id': 'item_qty', 'component': 'Text', 'text': {'path': 'qty'}, 'variant': 'caption'},
-        {'id': 'item_price', 'component': 'Text', 'text': {'path': 'price'}, 'variant': 'body'},
+        *item_components,
         {'id': 'divider_1', 'component': 'Divider'},
-        {'id': 'total_text', 'component': 'Text', 'text': {'path': '/total'}, 'variant': 'h4'},
+        {'id': 'total_text', 'component': 'Text', 'text': f'Total: ${state.total:.2f}', 'variant': 'h4'},
 
         # Action buttons
         {'id': 'actions', 'component': 'Row', 'children': ['cancel_btn', 'modify_btn']},
@@ -118,7 +127,7 @@ def build_order_components() -> list[dict]:
             'action': {
                 'event': {
                     'name': 'cancel_order',
-                    'context': {'order_id': {'path': '/order_id'}},
+                    'context': {'order_id': state.order_id},
                 },
             },
         },
@@ -262,10 +271,9 @@ def update_stage(stage: str, state: OrderState) -> list[dict]:
                     {
                         'id': 'tracking_row',
                         'component': 'Row',
-                        'children': ['tracking_icon', 'tracking_text'],
+                        'children': ['tracking_text'],
                         'align': 'center',
                     },
-                    {'id': 'tracking_icon', 'component': 'Icon', 'name': 'send'},
                     {
                         'id': 'tracking_text',
                         'component': 'Text',
@@ -280,7 +288,7 @@ def update_stage(stage: str, state: OrderState) -> list[dict]:
             'updateDataModel': {
                 'surfaceId': SURFACE_ID,
                 'value': {
-                    'tracking': f'Driver: {state.driver_name} • Tracking: {state.tracking_number}',
+                    'tracking': f'🚚 Driver: {state.driver_name} • Tracking: {state.tracking_number}',
                 },
             },
         })
@@ -347,3 +355,51 @@ def build_cancellation(state: OrderState) -> list[dict]:
             },
         },
     ]
+
+
+def build_modification_ack(state: OrderState) -> list[dict]:
+    """Return messages acknowledging a modification request.
+
+    Replaces the Modify button with a confirmation notice and adds a
+    note below the actions row.
+    """
+    return [
+        {
+            'version': VERSION,
+            'updateComponents': {
+                'surfaceId': SURFACE_ID,
+                'components': [
+                    # Replace actions: keep cancel, replace modify with ack
+                    {
+                        'id': 'actions',
+                        'component': 'Column',
+                        'children': ['action_btns', 'modify_notice'],
+                    },
+                    {
+                        'id': 'action_btns',
+                        'component': 'Row',
+                        'children': ['cancel_btn', 'modify_btn'],
+                    },
+                    {
+                        'id': 'modify_btn',
+                        'component': 'Button',
+                        'child': 'modify_btn_label',
+                        'disabled': True,
+                        'action': {'event': {'name': 'modify_order'}},
+                    },
+                    {
+                        'id': 'modify_btn_label',
+                        'component': 'Text',
+                        'text': '✏️ Requested',
+                    },
+                    {
+                        'id': 'modify_notice',
+                        'component': 'Text',
+                        'text': '📝 Modification request received — our team will reach out before your order ships.',
+                        'variant': 'caption',
+                    },
+                ],
+            },
+        },
+    ]
+
