@@ -1,17 +1,27 @@
 /**
- * Order Tracking scenario — the original demo.
+ * Order Tracking scenario — the original demo, now with polish.
  * Uses shared components for chrome; owns its own form, hero, and state.
+ * Includes: progress bar, narrative captions, auto-demo, kill-worker, surface flash.
  */
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { A2uiSurface } from '@a2ui/react/v0_9';
 import { useWorkflowStream } from '../hooks/useWorkflowStream';
 import { StatusBadge, QRShare, EventLog, FragileOverlay, ControlsBar } from '../components/shared';
+import { StageProgressBar } from '../components/StageProgressBar';
+import { useAutoDemo, AutoDemoOverlay, AutoDemoButton } from '../components/AutoDemo';
+import { useWorkerStatus, WorkerKillButton, WorkerDeadOverlay } from '../components/WorkerStatus';
 
 const DEFAULT_ITEMS = [
   { name: 'Margherita Pizza', qty: 2, price: 12.0 },
   { name: 'Caesar Salad', qty: 1, price: 8.5 },
   { name: 'Sparkling Water', qty: 2, price: 3.0 },
 ];
+
+/* ── Narrative Caption ───────────────────────────────────────────── */
+
+function Caption({ text }: { text: string }) {
+  return <p className="narrative-caption">{text}</p>;
+}
 
 /* ── Hero ─────────────────────────────────────────────────────────── */
 
@@ -57,9 +67,24 @@ export default function OrderTracking() {
   const [fragileTriggered, setFragileTriggered] = useState(false);
   const [customerName, setCustomerName] = useState('Bruce Arctor');
   const [clientCount, setClientCount] = useState(0);
+  const [surfaceFlash, setSurfaceFlash] = useState(false);
+  const prevMsgCount = useRef(0);
 
   const { surfaces, status, sendSignal, messages, simulateDisconnect } =
     useWorkflowStream(workflowId);
+
+  const { workerAlive, killing, restarting, killWorker, restartWorker } =
+    useWorkerStatus();
+
+  // Surface flash on new messages
+  useEffect(() => {
+    if (messages.length > prevMsgCount.current && prevMsgCount.current > 0) {
+      setSurfaceFlash(true);
+      const timer = setTimeout(() => setSurfaceFlash(false), 600);
+      return () => clearTimeout(timer);
+    }
+    prevMsgCount.current = messages.length;
+  }, [messages.length]);
 
   // Poll client count
   useEffect(() => {
@@ -83,16 +108,17 @@ export default function OrderTracking() {
     }
   }, [workflowId]);
 
-  const placeOrder = useCallback(async () => {
+  const placeOrder = useCallback(async (name?: string) => {
     setLoading(true);
     try {
       const res = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer: customerName, items: DEFAULT_ITEMS }),
+        body: JSON.stringify({ customer: name || customerName, items: DEFAULT_ITEMS }),
       });
       const result = await res.json();
       setWorkflowId(result.workflow_id);
+      return result.workflow_id;
     } catch (err) {
       console.error('Failed to place order:', err);
     } finally {
@@ -117,12 +143,64 @@ export default function OrderTracking() {
     }
   }, [fragileMode, simulateDisconnect]);
 
-  if (!workflowId) {
+  // Auto-demo steps
+  const autoSteps = useMemo(() => [
+    {
+      label: 'Place Order',
+      caption: '🚀 Starting a Temporal Workflow — UI will be projected from durable state',
+      action: () => placeOrder('Demo User'),
+      delayAfter: 3000,
+    },
+    {
+      label: 'Fast Forward',
+      caption: '⏩ Sending fast_forward signal — each stage publishes incremental A2UI updates',
+      action: () => sendSignal('fast_forward'),
+      delayAfter: 2500,
+    },
+    {
+      label: 'Fast Forward',
+      caption: '⏩ Confirmed → Preparing — the modify button becomes disabled via updateComponents',
+      action: () => sendSignal('fast_forward'),
+      delayAfter: 2500,
+    },
+    {
+      label: 'Disconnect',
+      caption: '🔌 SSE connection closed — simulating a network failure or page refresh',
+      action: () => simulateDisconnect(),
+      delayAfter: 3000,
+    },
+    {
+      label: 'Reconnecting',
+      caption: '🔄 Reconnecting from offset 0 — the full stream replays and UI rebuilds identically',
+      action: () => {}, // reconnect happens automatically
+      delayAfter: 3000,
+    },
+    {
+      label: 'Fast Forward',
+      caption: '⏩ Shipped — driver assigned, tracking number appears, cancel button disabled',
+      action: () => sendSignal('fast_forward'),
+      delayAfter: 2500,
+    },
+    {
+      label: 'Delivered',
+      caption: '✅ Delivered — actions replaced with Rate & Reorder. Workflow complete.',
+      action: () => sendSignal('fast_forward'),
+      delayAfter: 3000,
+    },
+  ], [placeOrder, sendSignal, simulateDisconnect]);
+
+  const autoDemo = useAutoDemo(autoSteps);
+
+  if (!workflowId && !autoDemo.running) {
     return (
       <div className="start-section">
         <HeroSection />
         <div className="order-form">
           <h2>🍕 Try It Yourself</h2>
+          <div className="form-actions-row">
+            <AutoDemoButton onClick={autoDemo.start} />
+            <span className="form-or">or fill in below</span>
+          </div>
           <div className="form-field">
             <label htmlFor="customer-name">Your Name</label>
             <input
@@ -146,7 +224,7 @@ export default function OrderTracking() {
           </div>
           <button
             className="place-order-btn"
-            onClick={placeOrder}
+            onClick={() => placeOrder()}
             disabled={loading || !customerName.trim()}
           >
             {loading ? '⏳ Starting workflow...' : '🚀 Place Order & Watch'}
@@ -165,10 +243,25 @@ export default function OrderTracking() {
     );
   }
 
+  if (!workerAlive && workflowId) {
+    return (
+      <WorkerDeadOverlay onRestart={restartWorker} restarting={restarting} />
+    );
+  }
+
   return (
     <div className={`main-layout ${devMode ? 'with-devtools' : ''}`}>
       <div className="main-content">
-        <StatusBadge status={status} workflowId={workflowId} clientCount={clientCount} />
+        {autoDemo.running && (
+          <AutoDemoOverlay
+            caption={autoDemo.caption}
+            step={autoDemo.currentStep}
+            total={autoSteps.length}
+            onStop={autoDemo.stop}
+          />
+        )}
+
+        <StatusBadge status={status} workflowId={workflowId!} clientCount={clientCount} />
 
         <ControlsBar
           status={status}
@@ -181,26 +274,52 @@ export default function OrderTracking() {
           onReset={resetDemo}
         />
 
+        {/* Kill-worker control */}
+        {status !== 'idle' && (
+          <div className="worker-controls">
+            <WorkerKillButton onKill={killWorker} killing={killing} workerAlive={workerAlive} />
+            <Caption text="Kill the Temporal Worker process — the workflow survives on the server" />
+          </div>
+        )}
+
         <div className="share-bar">
-          <QRShare workflowId={workflowId} />
+          <QRShare workflowId={workflowId!} />
           <span className="share-hint">💡 Open this URL in another tab — same live workflow</span>
         </div>
 
-        <section className="surfaces">
+        {/* Progress bar */}
+        {workflowId && (
+          <div className="progress-section">
+            <StageProgressBar messages={messages} />
+            <Caption text="Each stage is an incremental A2UI update — not a full re-render" />
+          </div>
+        )}
+
+        <section className={`surfaces ${surfaceFlash ? 'surface-flash' : ''}`}>
           {surfaces.map((surface) => (
             <div key={surface.id} className="surface-wrapper">
               <A2uiSurface surface={surface} />
             </div>
           ))}
         </section>
+
+        {status === 'disconnected' && (
+          <Caption text="SSE closed. On reconnect, the full state replays from Temporal." />
+        )}
+        {status === 'reconnecting' && (
+          <Caption text="Reconnecting from offset 0 — the stream replays every message deterministically." />
+        )}
       </div>
 
       {devMode && (
-        <EventLog
-          messages={messages}
-          expanded={expandedMsg}
-          onToggle={(id) => setExpandedMsg(expandedMsg === id ? null : id)}
-        />
+        <div className="devtools-panel">
+          <EventLog
+            messages={messages}
+            expanded={expandedMsg}
+            onToggle={(id) => setExpandedMsg(expandedMsg === id ? null : id)}
+          />
+          <Caption text="Every message is persisted in Temporal's event history." />
+        </div>
       )}
     </div>
   );
