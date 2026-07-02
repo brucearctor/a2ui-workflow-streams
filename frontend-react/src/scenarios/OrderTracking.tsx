@@ -227,6 +227,30 @@ export default function OrderTracking() {
 
   const autoDemo = useAutoDemo(autoSteps);
 
+  // Keyboard shortcuts for live demo
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Don't capture when typing in inputs
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      switch (e.key.toLowerCase()) {
+        case 'f': sendSignalDirect('fast_forward'); break;
+        case 'd': simulateDisconnectRef.current(); break;
+        case 'k': if (workerAlive) killWorker(); break;
+        case 'r': if (!workerAlive) restartWorker(); break;
+        case 'n': resetDemo(); break;
+        case ' ':
+          e.preventDefault();
+          if (!autoDemo.running) autoDemo.start();
+          else autoDemo.stop();
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sendSignalDirect, workerAlive, killWorker, restartWorker, resetDemo, autoDemo]);
+
   if (!workflowId && !autoDemo.running) {
     return (
       <div className="start-section">
