@@ -24,7 +24,11 @@
             # Temporal
             temporal-cli
 
+            # Tunneling (for live demos on phones/tablets)
+            cloudflared
+
             # Tools
+            git
             jq
             curl
           ];
@@ -34,6 +38,7 @@
             echo "   python: $(python3 --version)"
             echo "   node:   $(node --version)"
             echo "   uv:     $(uv --version)"
+            echo "   cloudflared: $(cloudflared --version 2>&1 | head -1)"
             echo ""
             echo "Run ./scripts/setup.sh to install dependencies"
             echo "Run ./scripts/run-demo.sh to start the demo"
