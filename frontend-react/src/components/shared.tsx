@@ -15,10 +15,11 @@ const STATUS_LABELS: Record<StreamStatus, string> = {
   done: 'Complete',
 };
 
-export function StatusBadge({ status, workflowId, clientCount }: {
+export function StatusBadge({ status, workflowId, clientCount, messageCount }: {
   status: StreamStatus;
   workflowId: string;
   clientCount?: number;
+  messageCount?: number;
 }) {
   return (
     <div className="connection-bar">
@@ -27,11 +28,16 @@ export function StatusBadge({ status, workflowId, clientCount }: {
         {STATUS_LABELS[status]}
         <span className="workflow-id">{workflowId}</span>
       </div>
-      {(clientCount ?? 0) > 0 && (
-        <div className="client-count">
-          👁 {clientCount} viewer{clientCount !== 1 ? 's' : ''}
-        </div>
-      )}
+      <div className="connection-meta">
+        {(messageCount ?? 0) > 0 && (
+          <span className="message-count">📨 {messageCount} msg{messageCount !== 1 ? 's' : ''}</span>
+        )}
+        {(clientCount ?? 0) > 0 && (
+          <span className="client-count">
+            👁 {clientCount} viewer{clientCount !== 1 ? 's' : ''}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -207,12 +213,54 @@ export function ControlsBar({
       {status === 'done' && (
         <button className="ctrl-btn primary" onClick={onReset}>↻ New</button>
       )}
+      <a
+        className="ctrl-btn temporal-link"
+        href="http://localhost:8233"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        ⏱ Temporal UI
+      </a>
       <button
         className={`ctrl-btn devtools ${devMode ? 'active' : ''}`}
         onClick={onDevToggle}
       >
         {'</>'} Dev
       </button>
+    </div>
+  );
+}
+
+/* ── Connection Banner ──────────────────────────────────────────── */
+
+export function ConnectionBanner({ status }: { status: StreamStatus }) {
+  if (status === 'connected' || status === 'idle') return null;
+
+  const config: Record<string, { className: string; icon: string; text: string }> = {
+    disconnected: {
+      className: 'banner-disconnected',
+      icon: '🔌',
+      text: 'SSE disconnected — reconnecting in 3s. Workflow continues on Temporal.',
+    },
+    reconnecting: {
+      className: 'banner-reconnecting',
+      icon: '🔄',
+      text: 'Reconnecting from offset 0 — replaying full stream...',
+    },
+    done: {
+      className: 'banner-done',
+      icon: '✅',
+      text: 'Workflow complete. All state is persisted in Temporal history.',
+    },
+  };
+
+  const c = config[status];
+  if (!c) return null;
+
+  return (
+    <div className={`connection-banner ${c.className}`}>
+      <span>{c.icon}</span>
+      <span>{c.text}</span>
     </div>
   );
 }

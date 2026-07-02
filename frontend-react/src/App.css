@@ -284,6 +284,201 @@ body::after {
 .event-log-entries::-webkit-scrollbar { width: 4px; }
 .event-log-entries::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
 
+/* ── Progress Bar ────────────────────────────────────────────────── */
+.progress-section { width: 100%; max-width: 500px; margin: 0 auto 8px; }
+.progress-bar { padding: 16px 20px; }
+.progress-track {
+  position: relative; height: 3px; background: rgba(255,255,255,0.06);
+  border-radius: 2px; margin-bottom: 12px;
+}
+.progress-fill {
+  position: absolute; top: 0; left: 0; height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--success));
+  border-radius: 2px; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 0 12px rgba(124,92,252,0.3);
+}
+.progress-dots {
+  display: flex; justify-content: space-between; position: relative; top: -20px; margin-bottom: -14px;
+}
+.progress-dot-group {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  flex: 1; transition: all 0.4s ease;
+}
+.progress-dot {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.6rem; font-weight: 700; color: #fff;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.progress-dot-group.pending .progress-dot {
+  background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.1);
+}
+.progress-dot-group.active .progress-dot {
+  background: var(--accent); border: 2px solid var(--accent);
+  box-shadow: 0 0 16px rgba(124,92,252,0.4);
+  animation: dotPulse 1.5s ease-in-out infinite;
+}
+.progress-dot-group.completed .progress-dot {
+  background: var(--success); border: 2px solid var(--success);
+  box-shadow: 0 0 8px rgba(52,211,153,0.3);
+}
+.progress-label {
+  font-size: 0.62rem; font-weight: 500; letter-spacing: 0.02em;
+  text-transform: uppercase; transition: color 0.4s ease;
+}
+.progress-dot-group.pending .progress-label { color: var(--text-3); }
+.progress-dot-group.active .progress-label { color: var(--accent-lt); }
+.progress-dot-group.completed .progress-label { color: var(--success); }
+.progress-cancelled {
+  text-align: center; font-size: 0.9rem; color: #f87171; font-weight: 600;
+  padding: 12px; background: rgba(248,113,113,0.05); border-radius: var(--r);
+}
+@keyframes dotPulse { 0%, 100% { box-shadow: 0 0 16px rgba(124,92,252,0.4); } 50% { box-shadow: 0 0 24px rgba(124,92,252,0.6); } }
+
+/* ── Narrative Captions ──────────────────────────────────────────── */
+.narrative-caption {
+  font-size: 0.68rem; color: var(--text-3); text-align: center;
+  margin-top: 6px; font-style: italic; letter-spacing: 0.01em;
+  opacity: 0.7; transition: opacity 0.3s ease;
+}
+.narrative-caption:hover { opacity: 1; }
+
+/* ── Surface Flash ───────────────────────────────────────────────── */
+.surfaces.surface-flash .surface-wrapper {
+  animation: surfaceFlash 0.6s ease-out;
+}
+@keyframes surfaceFlash {
+  0% { box-shadow: 0 0 0 0 rgba(124,92,252,0.3); }
+  30% { box-shadow: 0 0 20px 4px rgba(124,92,252,0.15); }
+  100% { box-shadow: 0 0 0 0 rgba(124,92,252,0); }
+}
+
+/* ── Auto-Demo ───────────────────────────────────────────────────── */
+.auto-demo-btn {
+  padding: 10px 24px; font-family: var(--font); font-size: 0.88rem; font-weight: 600;
+  color: #fff; background: linear-gradient(135deg, var(--accent), #e879f9);
+  border: none; border-radius: 12px; cursor: pointer;
+  transition: all 0.2s ease; letter-spacing: 0.02em;
+}
+.auto-demo-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,92,252,0.3); }
+.form-actions-row {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 16px; justify-content: center;
+}
+.form-or { font-size: 0.72rem; color: var(--text-3); font-style: italic; }
+
+.auto-demo-bar {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(124,92,252,0.08); backdrop-filter: blur(12px);
+  border: 1px solid rgba(124,92,252,0.15); border-radius: 12px;
+  margin-bottom: 16px; overflow: hidden;
+}
+.auto-demo-progress {
+  height: 2px; background: rgba(255,255,255,0.04);
+}
+.auto-demo-fill {
+  height: 100%; background: linear-gradient(90deg, var(--accent), #e879f9);
+  transition: width 0.4s ease;
+}
+.auto-demo-content {
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+}
+.auto-demo-indicator {
+  font-size: 0.62rem; font-weight: 700; color: var(--accent-lt);
+  background: rgba(124,92,252,0.15); padding: 2px 8px; border-radius: 6px;
+  letter-spacing: 0.06em; animation: autoPulse 1.2s ease-in-out infinite;
+}
+@keyframes autoPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.auto-demo-caption { flex: 1; font-size: 0.78rem; color: var(--text-2); }
+.auto-demo-stop {
+  font-family: var(--font); font-size: 0.7rem; color: var(--text-3);
+  background: none; border: 1px solid var(--border); border-radius: 6px;
+  padding: 3px 10px; cursor: pointer; transition: all 0.2s ease;
+}
+.auto-demo-stop:hover { color: var(--text); border-color: var(--text-3); }
+
+/* ── Worker Kill ─────────────────────────────────────────────────── */
+.worker-controls {
+  display: flex; align-items: center; gap: 10px; justify-content: center;
+  margin-bottom: 8px;
+}
+.ctrl-btn.danger {
+  color: #f87171; border-color: rgba(248,113,113,0.2);
+  background: rgba(248,113,113,0.06);
+}
+.ctrl-btn.danger:hover:not(:disabled) {
+  background: rgba(248,113,113,0.12); border-color: rgba(248,113,113,0.3);
+  box-shadow: 0 2px 12px rgba(248,113,113,0.15);
+}
+.worker-dead-badge {
+  font-size: 0.72rem; font-weight: 600; color: #f87171;
+  padding: 5px 12px; background: rgba(248,113,113,0.06);
+  border: 1px solid rgba(248,113,113,0.15); border-radius: 8px;
+  animation: autoPulse 1s ease-in-out infinite;
+}
+.worker-dead-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(6,6,11,0.95); backdrop-filter: blur(20px);
+  animation: fadeUp 0.5s ease-out;
+}
+.worker-dead-content {
+  text-align: center; max-width: 440px; padding: 48px 36px;
+  background: rgba(16,16,30,0.6); border: 1px solid rgba(248,113,113,0.15);
+  border-radius: 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+}
+.worker-dead-icon { font-size: 3.5rem; margin-bottom: 16px; animation: shake 0.5s ease-out; }
+.worker-dead-content h2 {
+  font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; color: #f87171;
+}
+.worker-dead-content p { font-size: 0.88rem; color: var(--text-2); margin-bottom: 20px; }
+.worker-dead-details {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 16px; background: rgba(0,0,0,0.2); border-radius: 12px;
+  margin-bottom: 24px; text-align: left;
+}
+.worker-alive-item { font-size: 0.78rem; color: var(--success); }
+.worker-dead-item { font-size: 0.78rem; color: #f87171; }
+.worker-dead-footnote { font-size: 0.72rem; color: var(--text-3); margin-top: 16px; }
+
+/* ── Connection Banner ───────────────────────────────────────────── */
+.connection-banner {
+  display: flex; align-items: center; gap: 10px; justify-content: center;
+  padding: 10px 18px; border-radius: 12px; margin-bottom: 12px;
+  font-size: 0.78rem; font-weight: 500;
+  animation: fadeUp 0.3s ease-out;
+}
+.banner-disconnected {
+  background: rgba(248,113,113,0.08); border: 1px solid rgba(248,113,113,0.2);
+  color: #fca5a5;
+}
+.banner-reconnecting {
+  background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.2);
+  color: #fcd34d; animation: fadeUp 0.3s ease-out, autoPulse 1.2s ease-in-out infinite;
+}
+.banner-done {
+  background: rgba(52,211,153,0.06); border: 1px solid rgba(52,211,153,0.15);
+  color: var(--success);
+}
+
+/* ── Temporal UI Link ────────────────────────────────────────────── */
+.ctrl-btn.temporal-link {
+  text-decoration: none; color: var(--text-2);
+  border-color: rgba(124,92,252,0.15); background: rgba(124,92,252,0.04);
+}
+.ctrl-btn.temporal-link:hover {
+  color: var(--accent-lt); border-color: rgba(124,92,252,0.3);
+  background: rgba(124,92,252,0.08);
+}
+
+/* ── Message Counter & Connection Meta ───────────────────────────── */
+.connection-meta { display: flex; gap: 12px; align-items: center; }
+.message-count {
+  font-size: 0.68rem; color: var(--text-3); font-weight: 500;
+  padding: 2px 8px; background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border); border-radius: 6px;
+}
+
+
 /* ── Scenario Tabs ───────────────────────────────────────────────── */
 .scenario-tabs {
   display: flex; justify-content: center; gap: 10px; margin-bottom: 28px;
@@ -367,6 +562,31 @@ body::after {
   .event-log { position: static; max-height: 400px; }
   .split-view { grid-template-columns: 1fr; }
 }
+/* ── Landing Page ────────────────────────────────────────────────── */
+.landing { text-align: center; padding: 32px 16px; }
+.landing-prompt {
+  font-size: 0.88rem; color: var(--text-3); margin-bottom: 24px;
+  font-weight: 500; letter-spacing: 0.02em;
+}
+.landing-cards {
+  display: flex; gap: 16px; justify-content: center; max-width: 600px;
+  margin: 0 auto; flex-wrap: wrap;
+}
+.landing-card {
+  flex: 1; min-width: 200px; display: flex; flex-direction: column; align-items: center;
+  gap: 8px; padding: 32px 24px; font-family: var(--font);
+  background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+  border-radius: 20px; cursor: pointer; transition: all 0.25s ease; color: var(--text-2);
+}
+.landing-card:hover {
+  background: rgba(124,92,252,0.06); border-color: rgba(124,92,252,0.2);
+  transform: translateY(-4px); box-shadow: 0 8px 32px rgba(124,92,252,0.12);
+  color: var(--text);
+}
+.landing-card-icon { font-size: 2.5rem; }
+.landing-card-label { font-size: 1rem; font-weight: 700; }
+.landing-card-tagline { font-size: 0.72rem; color: var(--text-3); }
+
 @media (max-width: 600px) {
   .header h1 { font-size: 1.8rem; }
   .hero-contrast { flex-direction: column; }
@@ -376,4 +596,5 @@ body::after {
   .ctrl-btn, .mode-btn { padding: 7px 12px; font-size: 0.72rem; }
   .scenario-tabs { flex-direction: column; }
   .scenario-tab { flex-direction: row; gap: 8px; }
+  .landing-cards { flex-direction: column; }
 }

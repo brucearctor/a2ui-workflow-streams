@@ -1,28 +1,39 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import OrderTracking from './scenarios/OrderTracking';
 import ApprovalWorkflow from './scenarios/ApprovalWorkflow';
 import './App.css';
 
-/* ── Scenario Tabs ───────────────────────────────────────────────── */
+/* ── Route Helpers ──────────────────────────────────────────────── */
 
-type Scenario = 'order' | 'approval';
+type Scenario = 'order' | 'approval' | null;
 
-const SCENARIOS: { id: Scenario; label: string; icon: string; tagline: string }[] = [
-  { id: 'order', label: 'Order Tracking', icon: '🍕', tagline: 'Single surface, stage progression' },
-  { id: 'approval', label: 'Expense Approval', icon: '📋', tagline: 'Multi-surface, role-based views' },
+function getRouteFromPath(): Scenario {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (path === 'order') return 'order';
+  if (path === 'approval') return 'approval';
+  return null;
+}
+
+function navigateTo(path: string) {
+  window.history.pushState({}, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+/* ── Scenario Tabs / Landing ────────────────────────────────────── */
+
+const SCENARIOS: { id: 'order' | 'approval'; path: string; label: string; icon: string; tagline: string }[] = [
+  { id: 'order', path: '/order', label: 'Order Tracking', icon: '🍕', tagline: 'Single surface, stage progression' },
+  { id: 'approval', path: '/approval', label: 'Expense Approval', icon: '📋', tagline: 'Multi-surface, role-based views' },
 ];
 
-function ScenarioTabs({ active, onChange }: {
-  active: Scenario;
-  onChange: (s: Scenario) => void;
-}) {
+function ScenarioTabs({ active }: { active: Scenario }) {
   return (
     <div className="scenario-tabs">
       {SCENARIOS.map((s) => (
         <button
           key={s.id}
           className={`scenario-tab ${active === s.id ? 'active' : ''}`}
-          onClick={() => onChange(s.id)}
+          onClick={() => navigateTo(s.path)}
         >
           <span className="scenario-tab-icon">{s.icon}</span>
           <span className="scenario-tab-label">{s.label}</span>
@@ -36,11 +47,18 @@ function ScenarioTabs({ active, onChange }: {
 /* ── App Shell ───────────────────────────────────────────────────── */
 
 export default function App() {
-  const [scenario, setScenario] = useState<Scenario>('order');
+  const [scenario, setScenario] = useState<Scenario>(getRouteFromPath);
+
+  // Listen for browser back/forward
+  useEffect(() => {
+    const onNav = () => setScenario(getRouteFromPath());
+    window.addEventListener('popstate', onNav);
+    return () => window.removeEventListener('popstate', onNav);
+  }, []);
 
   return (
     <div className="app a2ui-dark">
-      <header className="header">
+      <header className="header" onClick={() => navigateTo('/')} style={{ cursor: 'pointer' }}>
         <h1>Durable Generative UI</h1>
         <p className="subtitle">A2UI × Temporal Workflow Streams</p>
         <div className="tech-badges">
@@ -50,9 +68,28 @@ export default function App() {
         </div>
       </header>
 
-      <ScenarioTabs active={scenario} onChange={setScenario} />
+      <ScenarioTabs active={scenario} />
 
-      {scenario === 'order' ? <OrderTracking /> : <ApprovalWorkflow />}
+      {scenario === 'order' && <OrderTracking />}
+      {scenario === 'approval' && <ApprovalWorkflow />}
+      {scenario === null && (
+        <div className="landing">
+          <p className="landing-prompt">Pick a scenario to explore</p>
+          <div className="landing-cards">
+            {SCENARIOS.map((s) => (
+              <button
+                key={s.id}
+                className="landing-card"
+                onClick={() => navigateTo(s.path)}
+              >
+                <span className="landing-card-icon">{s.icon}</span>
+                <span className="landing-card-label">{s.label}</span>
+                <span className="landing-card-tagline">{s.tagline}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -62,6 +62,15 @@ function createProcessor(
     const id = workflowIdRef.current;
     if (!id) return;
     console.log('[A2UI] User action:', action);
+
+    // Let component handle the action if it wants to
+    const eventName = (action as any)?.event?.name || (action as any)?.name;
+    const onAction = optionsRef.current?.onAction;
+    if (onAction && eventName) {
+      const handled = onAction(eventName, action);
+      if (handled) return;
+    }
+
     const signalBase = optionsRef.current?.signalUrl || `/api/sessions/${id}/signal`;
     fetch(`${signalBase}/user_action`, {
       method: 'POST',
@@ -76,6 +85,8 @@ export interface StreamOptions {
   streamUrl?: string;
   /** Override the signal URL prefix (default: /api/sessions/{id}/signal) */
   signalUrl?: string;
+  /** Intercept A2UI button actions. Return true to prevent default signal send. */
+  onAction?: (eventName: string, action: A2uiClientAction) => boolean;
 }
 
 export function useWorkflowStream(workflowId: string | null, options?: StreamOptions) {

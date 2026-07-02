@@ -20,6 +20,7 @@ from src.order_tracking.workflows import OrderWorkflow
 from src.order_tracking.types import OrderInput, OrderItem
 from src.approval.workflows import ApprovalWorkflow
 from src.approval.types import ApprovalInput, ExpenseItem
+from src.shared.worker_manager import worker_manager
 
 logger = logging.getLogger(__name__)
 
@@ -248,3 +249,32 @@ async def signal_approval(workflow_id: str, signal_name: str, body: dict | None 
         logger.warning(f'Signal {signal_name} failed for {workflow_id}: {e}')
         return {'error': str(e)}
     return {'ok': True}
+
+
+# ── Admin (Demo Controls) ────────────────────────────────────────────
+
+@app.get('/api/admin/worker-status')
+async def get_worker_status():
+    return worker_manager.status()
+
+
+@app.post('/api/admin/kill-worker')
+async def kill_worker():
+    """Kill the worker process. Workflows survive on Temporal Server."""
+    result = await worker_manager.kill()
+    return result
+
+
+@app.post('/api/admin/start-worker')
+async def start_worker():
+    """Start a new worker process."""
+    result = await worker_manager.start()
+    return result
+
+
+@app.on_event('startup')
+async def startup_event():
+    """Auto-start worker on BFF startup."""
+    logger.info('BFF starting — auto-starting worker...')
+    result = await worker_manager.start()
+    logger.info(f'Worker auto-start: {result}')
