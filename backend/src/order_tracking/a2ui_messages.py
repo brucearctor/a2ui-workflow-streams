@@ -31,19 +31,7 @@ _STAGE_LABELS = {
     'delivered': 'Delivered',
 }
 
-_STAGE_IDS = {
-    'placed': 'stage_placed',
-    'confirmed': 'stage_confirmed',
-    'preparing': 'stage_preparing',
-    'shipped': 'stage_shipped',
-    'delivered': 'stage_delivered',
-}
-
-
-def _stage_text(stage_key: str, active: bool = False) -> str:
-    label = _STAGE_LABELS[stage_key]
-    icon = '✅' if active else '⬜'
-    return f'{icon} {label}'
+# _STAGE_IDS and _stage_text removed — stage indicators now handled by CSS progress bar
 
 
 # ---------------------------------------------------------------------------
@@ -97,16 +85,9 @@ def build_order_components(state: OrderState) -> list[dict]:
 
         # Status card
         {'id': 'status_card', 'component': 'Card', 'child': 'status_column'},
-        {'id': 'status_column', 'component': 'Column', 'children': ['status_header', 'stage_row', 'eta_text']},
+        {'id': 'status_column', 'component': 'Column', 'children': ['status_header', 'eta_text']},
         {'id': 'status_header', 'component': 'Text', 'text': {'path': '/title'}, 'variant': 'h3'},
-        {'id': 'stage_row', 'component': 'Row', 'children': [
-            'stage_placed', 'stage_confirmed', 'stage_preparing', 'stage_shipped', 'stage_delivered',
-        ]},
-        {'id': 'stage_placed', 'component': 'Text', 'text': _stage_text('placed', active=True), 'variant': 'caption'},
-        {'id': 'stage_confirmed', 'component': 'Text', 'text': _stage_text('confirmed'), 'variant': 'caption'},
-        {'id': 'stage_preparing', 'component': 'Text', 'text': _stage_text('preparing'), 'variant': 'caption'},
-        {'id': 'stage_shipped', 'component': 'Text', 'text': _stage_text('shipped'), 'variant': 'caption'},
-        {'id': 'stage_delivered', 'component': 'Text', 'text': _stage_text('delivered'), 'variant': 'caption'},
+        # Stage indicators removed — replaced by CSS progress bar in frontend
         {'id': 'eta_text', 'component': 'Text', 'text': {'path': '/eta'}, 'variant': 'body'},
 
         # Items card — explicit item rows (no template)
@@ -188,23 +169,10 @@ def update_stage(stage: str, state: OrderState) -> list[dict]:
     """
     messages: list[dict] = []
 
-    # 1. Update the stage indicator text
-    messages.append({
-        'version': VERSION,
-        'updateComponents': {
-            'surfaceId': SURFACE_ID,
-            'components': [
-                {
-                    'id': _STAGE_IDS[stage],
-                    'component': 'Text',
-                    'text': _stage_text(stage, active=True),
-                    'variant': 'caption',
-                },
-            ],
-        },
-    })
+    # Stage indicator components removed — CSS progress bar in frontend
+    # tracks stage from data model updates.
 
-    # 2. Update title and eta
+    # 1. Update title and eta
     eta_map = {
         'confirmed': 'Preparing soon...',
         'preparing': 'Being prepared now',
@@ -266,7 +234,7 @@ def update_stage(stage: str, state: OrderState) -> list[dict]:
                     {
                         'id': 'status_column',
                         'component': 'Column',
-                        'children': ['status_header', 'stage_row', 'eta_text', 'tracking_row'],
+                        'children': ['status_header', 'eta_text', 'tracking_row'],
                     },
                     {
                         'id': 'tracking_row',
