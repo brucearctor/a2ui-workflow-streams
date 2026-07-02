@@ -38,9 +38,14 @@ export function StatusBadge({ status, workflowId, clientCount }: {
 
 /* ── QR Code Share ───────────────────────────────────────────────── */
 
-export function QRShare({ workflowId }: { workflowId: string }) {
+export function QRShare({ workflowId, role }: { workflowId: string; role?: string }) {
   const [showQR, setShowQR] = useState(false);
-  const shareUrl = `${window.location.origin}?wf=${workflowId}`;
+  // Point to audience kiosk app (port 5174) when running locally
+  const audienceOrigin = window.location.port === '5173'
+    ? window.location.origin.replace(':5173', ':5174')
+    : window.location.origin;
+  const roleParam = role ? `&role=${role}` : '';
+  const shareUrl = `${audienceOrigin}?wf=${workflowId}${roleParam}`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}&bgcolor=0c0c16&color=a78bfa`;
 
   return (
@@ -51,9 +56,9 @@ export function QRShare({ workflowId }: { workflowId: string }) {
       {showQR && (
         <div className="qr-popover">
           <img src={qrUrl} alt="QR Code" width={180} height={180} />
-          <p className="qr-hint">Scan to watch this workflow live on another device</p>
+          <p className="qr-hint">Scan to watch on another device (audience kiosk)</p>
           <div className="qr-url" onClick={() => navigator.clipboard.writeText(shareUrl)}>
-            {shareUrl.replace(window.location.origin, '')}
+            {shareUrl.replace(audienceOrigin, '')}
             <span className="copy-hint">click to copy</span>
           </div>
         </div>
