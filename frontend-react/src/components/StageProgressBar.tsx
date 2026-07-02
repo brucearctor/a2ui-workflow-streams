@@ -60,8 +60,10 @@ export function StageProgressBar({ messages, cancelled }: {
     );
   }
 
+  const allDone = currentStage === 'delivered';
+
   return (
-    <div className="progress-bar">
+    <div className={`progress-bar ${allDone ? 'all-done' : ''}`}>
       <div className="progress-track">
         <div
           className="progress-fill"
@@ -73,13 +75,13 @@ export function StageProgressBar({ messages, cancelled }: {
           <div
             key={stage}
             className={`progress-dot-group ${
-              i < currentIdx ? 'completed' :
+              allDone || i < currentIdx ? 'completed' :
               i === currentIdx ? 'active' :
               'pending'
             }`}
           >
             <div className="progress-dot">
-              {i < currentIdx ? '✓' : ''}
+              {allDone || i < currentIdx ? '✓' : ''}
             </div>
             <span className="progress-label">{STAGE_LABELS[stage]}</span>
           </div>
