@@ -73,6 +73,14 @@ export default function OrderTracking() {
   const { surfaces, status, sendSignal, messages, simulateDisconnect } =
     useWorkflowStream(workflowId);
 
+  // Refs to avoid stale closures in auto-demo
+  const workflowIdRef = useRef(workflowId);
+  workflowIdRef.current = workflowId;
+  const sendSignalRef = useRef(sendSignal);
+  sendSignalRef.current = sendSignal;
+  const simulateDisconnectRef = useRef(simulateDisconnect);
+  simulateDisconnectRef.current = simulateDisconnect;
+
   const { workerAlive, killing, restarting, killWorker, restartWorker } =
     useWorkerStatus();
 
@@ -143,7 +151,14 @@ export default function OrderTracking() {
     }
   }, [fragileMode, simulateDisconnect]);
 
-  // Auto-demo steps
+  // Direct signal fetch — bypasses hook closure, always uses current workflowId
+  const sendSignalDirect = useCallback(async (name: string) => {
+    const wfId = workflowIdRef.current;
+    if (!wfId) return;
+    await fetch(`/api/sessions/${wfId}/signal/${name}`, { method: 'POST' });
+  }, []);
+
+  // Auto-demo steps — use refs and direct fetch to avoid stale closures
   const autoSteps = useMemo(() => [
     {
       label: 'Place Order',
@@ -154,19 +169,19 @@ export default function OrderTracking() {
     {
       label: 'Fast Forward',
       caption: '⏩ Sending fast_forward signal — each stage publishes incremental A2UI updates',
-      action: () => sendSignal('fast_forward'),
+      action: () => sendSignalDirect('fast_forward'),
       delayAfter: 2500,
     },
     {
       label: 'Fast Forward',
       caption: '⏩ Confirmed → Preparing — the modify button becomes disabled via updateComponents',
-      action: () => sendSignal('fast_forward'),
+      action: () => sendSignalDirect('fast_forward'),
       delayAfter: 2500,
     },
     {
       label: 'Disconnect',
       caption: '🔌 SSE connection closed — simulating a network failure or page refresh',
-      action: () => simulateDisconnect(),
+      action: () => simulateDisconnectRef.current(),
       delayAfter: 3000,
     },
     {
@@ -178,16 +193,16 @@ export default function OrderTracking() {
     {
       label: 'Fast Forward',
       caption: '⏩ Shipped — driver assigned, tracking number appears, cancel button disabled',
-      action: () => sendSignal('fast_forward'),
+      action: () => sendSignalDirect('fast_forward'),
       delayAfter: 2500,
     },
     {
       label: 'Delivered',
       caption: '✅ Delivered — actions replaced with Rate & Reorder. Workflow complete.',
-      action: () => sendSignal('fast_forward'),
+      action: () => sendSignalDirect('fast_forward'),
       delayAfter: 3000,
     },
-  ], [placeOrder, sendSignal, simulateDisconnect]);
+  ], [placeOrder, sendSignalDirect]);
 
   const autoDemo = useAutoDemo(autoSteps);
 
