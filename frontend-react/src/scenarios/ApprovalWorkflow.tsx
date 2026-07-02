@@ -3,11 +3,12 @@
  * One workflow publishes to TWO topics (requester-ui, approver-ui).
  * This view renders both side by side with independent SSE connections.
  */
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { A2uiSurface } from '@a2ui/react/v0_9';
 import { useWorkflowStream } from '../hooks/useWorkflowStream';
 import type { StreamOptions } from '../hooks/useWorkflowStream';
 import { StatusBadge, EventLog, ControlsBar, FragileOverlay } from '../components/shared';
+import { ApprovalProgressBar } from '../components/ApprovalProgressBar';
 
 const DEFAULT_EXPENSES = [
   { description: 'Conference tickets (2x)', amount: 1200, category: 'travel' },
@@ -15,6 +16,12 @@ const DEFAULT_EXPENSES = [
   { description: 'Team dinner', amount: 200, category: 'other' },
   { description: 'Taxi to airport', amount: 85, category: 'travel' },
 ];
+
+/* ── Narrative Caption ───────────────────────────────────────────── */
+
+function Caption({ text }: { text: string }) {
+  return <p className="narrative-caption">{text}</p>;
+}
 
 /* ── Approval Form ───────────────────────────────────────────────── */
 
@@ -158,6 +165,8 @@ export default function ApprovalWorkflow() {
   const [devMode, setDevMode] = useState(false);
   const [fragileMode, setFragileMode] = useState(false);
   const [fragileTriggered, setFragileTriggered] = useState(false);
+  const [surfaceFlash, setSurfaceFlash] = useState(false);
+  const prevMsgCount = useRef(0);
 
   // Two independent streams from the same workflow — the key differentiator
   const requesterOpts: StreamOptions | undefined = useMemo(() =>
@@ -177,8 +186,25 @@ export default function ApprovalWorkflow() {
   const requesterStream = useWorkflowStream(workflowId, requesterOpts);
   const approverStream = useWorkflowStream(workflowId, approverOpts);
 
+  // Combine messages from both streams for progress bar inference
+  const allMessages = useMemo(
+    () => [...requesterStream.messages, ...approverStream.messages],
+    [requesterStream.messages, approverStream.messages],
+  );
+
   // Use approver's status as primary (it has the action buttons)
   const primaryStatus = approverStream.status;
+
+  // Surface flash on new messages
+  useEffect(() => {
+    const totalCount = requesterStream.messages.length + approverStream.messages.length;
+    if (totalCount > prevMsgCount.current && prevMsgCount.current > 0) {
+      setSurfaceFlash(true);
+      const timer = setTimeout(() => setSurfaceFlash(false), 600);
+      return () => clearTimeout(timer);
+    }
+    prevMsgCount.current = totalCount;
+  }, [requesterStream.messages.length, approverStream.messages.length]);
 
   const submitRequest = useCallback(async (data: {
     requester: string;
@@ -252,9 +278,16 @@ export default function ApprovalWorkflow() {
           onDisconnect={handleDisconnect}
           onReset={resetDemo}
         />
+        <Caption text="Two surfaces, one workflow — each publishes to its own A2UI topic" />
+
+        {/* Progress bar */}
+        <div className="progress-section">
+          <ApprovalProgressBar messages={allMessages} />
+          <Caption text="Submitted → Review → Decision — each step is an A2UI surface update" />
+        </div>
 
         {/* The split view — this is the money shot */}
-        <div className="split-view">
+        <div className={`split-view ${surfaceFlash ? 'surface-flash' : ''}`}>
           <SurfacePanel
             label="Requester"
             icon="👤"
@@ -262,6 +295,7 @@ export default function ApprovalWorkflow() {
             stream={requesterStream}
             devMode={devMode}
           />
+          <Caption text="Requester sees their view — same workflow, different A2UI topic" />
           <SurfacePanel
             label="Approver"
             icon="👔"
@@ -269,6 +303,7 @@ export default function ApprovalWorkflow() {
             stream={approverStream}
             devMode={devMode}
           />
+          <Caption text="Approver gets a separate surface with approve/reject buttons" />
         </div>
       </div>
     </div>

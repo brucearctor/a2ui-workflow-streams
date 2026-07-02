@@ -22,7 +22,7 @@ NC='\033[0m'
 
 cleanup() {
     echo -e "\n${YELLOW}Shutting down...${NC}"
-    kill $TEMPORAL_PID $WORKER_PID $BFF_PID $FRONTEND_PID $AUDIENCE_PID 2>/dev/null || true
+    kill $TEMPORAL_PID $BFF_PID $FRONTEND_PID $AUDIENCE_PID 2>/dev/null || true
     wait 2>/dev/null || true
     echo -e "${GREEN}Done.${NC}"
 }
@@ -43,32 +43,26 @@ if [ -n "$STALE_PIDS" ]; then
 fi
 
 # 1. Temporal dev server
-echo -e "\n${GREEN}[1/5]${NC} Starting Temporal dev server..."
+echo -e "\n${GREEN}[1/4]${NC} Starting Temporal dev server..."
 temporal server start-dev --log-level error &
 TEMPORAL_PID=$!
 sleep 3
 
-# 2. Worker
-echo -e "${GREEN}[2/5]${NC} Starting Order Tracking worker..."
+# 2. BFF (auto-starts worker via WorkerManager)
+echo -e "${GREEN}[2/4]${NC} Starting FastAPI BFF on :8000 (auto-starts worker)..."
 cd "$ROOT_DIR/backend"
-uv run python -m src.order_tracking.worker &
-WORKER_PID=$!
-sleep 2
-
-# 3. BFF
-echo -e "${GREEN}[3/5]${NC} Starting FastAPI BFF on :8000..."
 uv run uvicorn src.shared.server:app --port 8000 --reload --log-level warning &
 BFF_PID=$!
-sleep 2
+sleep 3
 
-# 4. Frontend
-echo -e "${GREEN}[4/5]${NC} Starting React presenter on :5173..."
+# 3. Frontend
+echo -e "${GREEN}[3/4]${NC} Starting React presenter on :5173..."
 cd "$ROOT_DIR/frontend-react"
 npm run dev &
 FRONTEND_PID=$!
 
-# 5. Audience kiosk
-echo -e "${GREEN}[5/5]${NC} Starting audience kiosk on :5174..."
+# 4. Audience kiosk
+echo -e "${GREEN}[4/4]${NC} Starting audience kiosk on :5174..."
 cd "$ROOT_DIR/frontend-audience"
 npm run dev &
 AUDIENCE_PID=$!
@@ -78,8 +72,8 @@ echo -e "${GREEN}  All services running!${NC}"
 echo -e ""
 echo -e "  Presenter:  ${CYAN}http://localhost:5173${NC}  (full demo)"
 echo -e "  Audience:   ${CYAN}http://localhost:5174${NC}  (kiosk for phones)"
-echo -e "  BFF:        ${CYAN}http://localhost:8000${NC}"
-echo -e "  Temporal:   ${CYAN}http://localhost:8233${NC}"
+echo -e "  BFF:        ${CYAN}http://localhost:8000${NC}  (manages worker)"
+echo -e "  Temporal:   ${CYAN}http://localhost:8233${NC}  (workflow server UI)"
 echo -e ""
 echo -e "  To expose to phones: ${YELLOW}./scripts/tunnel.sh${NC}"
 echo -e "  Press ${YELLOW}Ctrl+C${NC} to stop all services"

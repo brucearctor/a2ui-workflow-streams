@@ -274,6 +274,7 @@ async def start_worker():
 
 @app.on_event('startup')
 async def startup_event():
-    # Auto-start worker if no external worker is running
-    # Check by trying to connect - if worker_manager has no process, start one
-    pass  # Worker can be started via API or externally via run-demo.sh
+    """Auto-start worker on BFF startup."""
+    logger.info('BFF starting — auto-starting worker...')
+    result = await worker_manager.start()
+    logger.info(f'Worker auto-start: {result}')
