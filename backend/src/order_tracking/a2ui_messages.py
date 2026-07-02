@@ -114,7 +114,7 @@ def build_order_components() -> list[dict]:
             'id': 'cancel_btn',
             'component': 'Button',
             'child': 'cancel_btn_label',
-            'variant': 'outlined',
+            'variant': 'borderless',
             'action': {
                 'event': {
                     'name': 'cancel_order',
@@ -244,7 +244,7 @@ def update_stage(stage: str, state: OrderState) -> list[dict]:
                         'id': 'cancel_btn',
                         'component': 'Button',
                         'child': 'cancel_btn_label',
-                        'variant': 'outlined',
+                        'variant': 'borderless',
                         'disabled': True,
                         'action': {
                             'event': {
@@ -304,7 +304,7 @@ def update_stage(stage: str, state: OrderState) -> list[dict]:
                         'id': 'reorder_btn',
                         'component': 'Button',
                         'child': 'reorder_btn_label',
-                        'variant': 'outlined',
+                        'variant': 'borderless',
                         'action': {'event': {'name': 'reorder'}},
                     },
                     {'id': 'reorder_btn_label', 'component': 'Text', 'text': '🔄 Reorder'},
