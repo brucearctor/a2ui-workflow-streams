@@ -16,6 +16,11 @@ cd "$ROOT_DIR/frontend-react"
 npm install
 
 echo ""
+echo "📦 Installing audience app dependencies..."
+cd "$ROOT_DIR/frontend-audience"
+npm install
+
+echo ""
 echo "✅ Setup complete!"
 echo ""
 echo "Run the demo with:"

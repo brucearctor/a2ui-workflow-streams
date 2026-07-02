@@ -284,10 +284,88 @@ body::after {
 .event-log-entries::-webkit-scrollbar { width: 4px; }
 .event-log-entries::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
 
+/* ── Scenario Tabs ───────────────────────────────────────────────── */
+.scenario-tabs {
+  display: flex; justify-content: center; gap: 10px; margin-bottom: 28px;
+  padding: 6px; background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+  border-radius: 16px; max-width: 600px; margin-left: auto; margin-right: auto;
+}
+.scenario-tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 12px 16px; font-family: var(--font); background: none; border: 1px solid transparent;
+  border-radius: 12px; cursor: pointer; transition: all var(--ease); color: var(--text-3);
+}
+.scenario-tab:hover { background: rgba(255,255,255,0.03); color: var(--text-2); }
+.scenario-tab.active {
+  background: rgba(124,92,252,0.08); border-color: rgba(124,92,252,0.2);
+  color: var(--text); box-shadow: 0 2px 12px rgba(124,92,252,0.1);
+}
+.scenario-tab-icon { font-size: 1.3rem; }
+.scenario-tab-label { font-size: 0.82rem; font-weight: 600; }
+.scenario-tab-tagline { font-size: 0.62rem; opacity: 0.6; }
+
+/* ── Hero Subtitle ───────────────────────────────────────────────── */
+.hero-subtitle {
+  text-align: center; margin-top: 14px; font-size: 0.78rem; color: var(--text-3);
+  font-weight: 500; letter-spacing: 0.02em;
+}
+
+/* ── Textarea ────────────────────────────────────────────────────── */
+.form-field textarea {
+  width: 100%; padding: 11px 14px; font-size: 0.9rem; font-family: var(--font);
+  color: var(--text); background: rgba(255,255,255,0.04); border: 1px solid var(--border-g);
+  border-radius: 10px; outline: none; transition: all var(--ease); resize: vertical;
+  min-height: 48px; line-height: 1.5;
+}
+.form-field textarea:focus { border-color: rgba(124,92,252,0.4); box-shadow: 0 0 0 3px rgba(124,92,252,0.1); }
+
+/* ── Split View ──────────────────────────────────────────────────── */
+.split-view {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  width: 100%; max-width: 900px; margin: 0 auto;
+  animation: fadeUp 0.4s ease-out;
+}
+.split-panel {
+  display: flex; flex-direction: column; gap: 12px;
+  background: rgba(10,10,22,0.4); backdrop-filter: blur(16px);
+  border: 1px solid var(--border-g); border-radius: var(--rl);
+  overflow: hidden; position: relative;
+}
+.split-panel::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.split-panel.panel-requester::before { background: linear-gradient(90deg, #7c5cfc, #a78bfa); }
+.split-panel.panel-approver::before { background: linear-gradient(90deg, #34d399, #6ee7b7); }
+
+.split-panel-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px 0; font-size: 0.82rem; font-weight: 600;
+}
+.split-panel.panel-requester .split-panel-header { color: var(--accent-lt); }
+.split-panel.panel-approver .split-panel-header { color: var(--success); }
+
+.split-panel-body { padding: 0 12px 12px; flex: 1; }
+.split-panel-body .surface-wrapper {
+  background: rgba(10,10,22,0.3); border-radius: var(--r);
+}
+.split-panel-body .surface-wrapper::before { display: none; }
+
+.split-panel-empty {
+  text-align: center; padding: 32px 16px; font-size: 0.82rem;
+  color: var(--text-3); font-style: italic;
+}
+
+.split-panel .event-log {
+  position: static; max-height: 250px; border-radius: 0;
+  border-top: 1px solid var(--border); border-left: none;
+  border-right: none; border-bottom: none;
+}
+
 /* ── Responsive ──────────────────────────────────────────────────── */
 @media (max-width: 800px) {
   .main-layout.with-devtools { grid-template-columns: 1fr; }
   .event-log { position: static; max-height: 400px; }
+  .split-view { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   .header h1 { font-size: 1.8rem; }
@@ -296,4 +374,6 @@ body::after {
   .order-form { padding: 20px 16px; border-radius: var(--rl); }
   .controls { gap: 6px; }
   .ctrl-btn, .mode-btn { padding: 7px 12px; font-size: 0.72rem; }
+  .scenario-tabs { flex-direction: column; }
+  .scenario-tab { flex-direction: row; gap: 8px; }
 }

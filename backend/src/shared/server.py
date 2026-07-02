@@ -18,6 +18,8 @@ from temporalio.service import RPCError
 
 from src.order_tracking.workflows import OrderWorkflow
 from src.order_tracking.types import OrderInput, OrderItem
+from src.approval.workflows import ApprovalWorkflow
+from src.approval.types import ApprovalInput, ExpenseItem
 
 logger = logging.getLogger(__name__)
 
@@ -173,3 +175,76 @@ async def stream_events(workflow_id: str, request: Request, from_offset: int = 0
         yield {'event': 'done', 'data': json.dumps({'reason': 'workflow_completed'})}
 
     return EventSourceResponse(event_generator())
+
+
+# ── Approval Workflow ────────────────────────────────────────────────
+
+class CreateApprovalRequest(BaseModel):
+    requester: str
+    title: str
+    items: list[dict]  # [{description, amount, category}]
+    justification: str
+
+
+@app.post('/api/approvals')
+async def create_approval(body: CreateApprovalRequest):
+    client = await get_client()
+    workflow_id = f'approval-{uuid4().hex[:8]}'
+    approval_input = ApprovalInput(
+        requester=body.requester,
+        title=body.title,
+        items=[ExpenseItem(**item) for item in body.items],
+        justification=body.justification,
+    )
+    await client.start_workflow(
+        ApprovalWorkflow.run,
+        approval_input,
+        id=workflow_id,
+        task_queue='order-tracking',
+    )
+    return {'workflow_id': workflow_id}
+
+
+@app.get('/api/approvals/{workflow_id}/stream/{role}')
+async def stream_approval(workflow_id: str, role: str, request: Request, from_offset: int = 0):
+    """Role-based SSE stream. role = 'requester' | 'approver'."""
+    if role not in ('requester', 'approver'):
+        return {'error': f'Unknown role: {role}'}, 400
+
+    client = await get_client()
+    topic_name = f'{role}-ui'
+    ws = WorkflowStreamClient.create(client, workflow_id)
+
+    last_event_id = request.headers.get('last-event-id')
+    offset = int(last_event_id) + 1 if last_event_id else from_offset
+
+    async def event_generator():
+        _client_counts[workflow_id] += 1
+        yield {'event': 'clients', 'data': json.dumps({'count': _client_counts[workflow_id]})}
+        try:
+            async for item in ws.topic(topic_name, type=dict).subscribe(from_offset=offset):
+                yield {'id': str(item.offset), 'data': json.dumps(item.data)}
+        except Exception as e:
+            logger.info(f'Approval stream ended for {workflow_id}/{role}: {e}')
+        finally:
+            _client_counts[workflow_id] = max(0, _client_counts[workflow_id] - 1)
+        yield {'event': 'done', 'data': json.dumps({'reason': 'workflow_completed'})}
+
+    return EventSourceResponse(event_generator())
+
+
+@app.post('/api/approvals/{workflow_id}/signal/{signal_name}')
+async def signal_approval(workflow_id: str, signal_name: str, body: dict | None = None):
+    client = await get_client()
+    handle = client.get_workflow_handle(workflow_id)
+    try:
+        if signal_name == 'fast_forward':
+            await handle.signal(ApprovalWorkflow.fast_forward)
+        elif signal_name == 'user_action':
+            await handle.signal(ApprovalWorkflow.user_action, body or {})
+        else:
+            return {'error': f'Unknown signal: {signal_name}'}, 400
+    except Exception as e:
+        logger.warning(f'Signal {signal_name} failed for {workflow_id}: {e}')
+        return {'error': str(e)}
+    return {'ok': True}
