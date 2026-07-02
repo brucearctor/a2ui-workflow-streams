@@ -16,6 +16,7 @@ with workflow.unsafe.imports_passed_through():
         build_order_data,
         update_stage,
         build_cancellation,
+        build_modification_ack,
     )
     from src.order_tracking.activities import validate_order, process_payment, assign_driver
 
@@ -55,13 +56,17 @@ class OrderWorkflow:
         if name == 'cancel_order':
             if self.order.stage in ('placed', 'confirmed', 'preparing'):
                 self.cancel_requested = True
+        elif name == 'modify_order':
+            if self.order.stage in ('placed', 'confirmed'):
+                for msg in build_modification_ack(self.order):
+                    self.ui.publish(msg)
 
     @workflow.run
     async def run(self, input: OrderInput) -> str:
         # Publish initial UI
         for msg in create_order_surface():
             self.ui.publish(msg)
-        for msg in build_order_components():
+        for msg in build_order_components(self.order):
             self.ui.publish(msg)
         for msg in build_order_data(self.order):
             self.ui.publish(msg)
