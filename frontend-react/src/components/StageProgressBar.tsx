@@ -1,7 +1,7 @@
 /**
  * CSS-only progress bar for order stages.
  * Renders a connected-dots progress indicator outside the A2UI surface.
- * Tracks stage by counting updateDataModel messages.
+ * Tracks stage by scanning message data for stage keywords in titles.
  */
 import { useMemo } from 'react';
 import type { MessageLogEntry } from '../hooks/useWorkflowStream';
@@ -16,34 +16,33 @@ const STAGE_LABELS: Record<string, string> = {
   delivered: 'Delivered',
 };
 
-/** Infer current stage from A2UI message stream. */
+/** Infer current stage from A2UI message stream.
+ *  Looks for "Order #XXX — StageName" patterns in updateDataModel values.
+ */
 function inferStage(messages: MessageLogEntry[]): string {
-  // Look through messages in reverse for stage clues
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const msg = messages[i];
-    if (msg.type === 'updateDataModel' && msg.data) {
-      const data = msg.data as Record<string, unknown>;
-      const updateData = data?.updateDataModel as Record<string, unknown>;
-      const value = updateData?.data as Record<string, unknown>;
-      // Look for title containing stage keywords
-      const title = (value?.value as string) || '';
-      const titleLower = title.toLowerCase();
-      for (let j = STAGES.length - 1; j >= 0; j--) {
-        if (titleLower.includes(STAGES[j]) || titleLower.includes(STAGE_LABELS[STAGES[j]].toLowerCase())) {
-          return STAGES[j];
-        }
+  let best = 'placed';
+  let bestIdx = 0;
+
+  for (const msg of messages) {
+    if (msg.type !== 'updateDataModel') continue;
+
+    // Stringify the data and search for stage keywords in title patterns
+    const raw = JSON.stringify(msg.data);
+
+    // Match "— Confirmed", "— Preparing", etc. in the title
+    for (let j = STAGES.length - 1; j > bestIdx; j--) {
+      const stage = STAGES[j];
+      const pattern = `\\u2014 ${STAGE_LABELS[stage]}`;  // em-dash from JSON
+      const altPattern = `— ${STAGE_LABELS[stage]}`;
+      if (raw.includes(pattern) || raw.includes(altPattern)) {
+        best = stage;
+        bestIdx = j;
+        break;
       }
     }
-    // Also check updateComponents for stage indicators
-    if (msg.type === 'updateComponents' && msg.summary) {
-      const summaryLower = msg.summary.toLowerCase();
-      if (summaryLower.includes('delivered')) return 'delivered';
-      if (summaryLower.includes('shipped')) return 'shipped';
-      if (summaryLower.includes('preparing')) return 'preparing';
-      if (summaryLower.includes('confirmed')) return 'confirmed';
-    }
   }
-  return 'placed';
+
+  return best;
 }
 
 export function StageProgressBar({ messages, cancelled }: {
@@ -80,7 +79,7 @@ export function StageProgressBar({ messages, cancelled }: {
             }`}
           >
             <div className="progress-dot">
-              {i < currentIdx ? '✓' : i === currentIdx ? '' : ''}
+              {i < currentIdx ? '✓' : ''}
             </div>
             <span className="progress-label">{STAGE_LABELS[stage]}</span>
           </div>
