@@ -70,8 +70,29 @@ export default function OrderTracking() {
   const [surfaceFlash, setSurfaceFlash] = useState(false);
   const prevMsgCount = useRef(0);
 
+  // Handle A2UI button events from the rendered surface
+  const handleAction = useCallback((eventName: string) => {
+    if (eventName === 'reorder') {
+      // Start a brand new workflow — full lifecycle demo
+      fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer: customerName, items: DEFAULT_ITEMS }),
+      })
+        .then((res) => res.json())
+        .then((result) => setWorkflowId(result.workflow_id))
+        .catch((err) => console.error('Reorder failed:', err));
+      return true;
+    }
+    if (eventName === 'rate_order') {
+      alert('⭐ Thanks for rating!');
+      return true;
+    }
+    return false;
+  }, [customerName]);
+
   const { surfaces, status, sendSignal, messages, simulateDisconnect } =
-    useWorkflowStream(workflowId);
+    useWorkflowStream(workflowId, { onAction: handleAction });
 
   // Refs to avoid stale closures in auto-demo
   const workflowIdRef = useRef(workflowId);

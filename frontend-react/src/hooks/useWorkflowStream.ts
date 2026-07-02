@@ -63,15 +63,12 @@ function createProcessor(
     if (!id) return;
     console.log('[A2UI] User action:', action);
 
-    // Post-workflow actions — workflow is complete, handle client-side
+    // Let component handle the action if it wants to
     const eventName = (action as any)?.event?.name || (action as any)?.name;
-    if (eventName === 'rate_order') {
-      alert('⭐ Thanks for rating! (In production this would open a review form)');
-      return;
-    }
-    if (eventName === 'reorder') {
-      alert('🔄 Reorder placed! (In production this would start a new workflow)');
-      return;
+    const onAction = optionsRef.current?.onAction;
+    if (onAction && eventName) {
+      const handled = onAction(eventName, action);
+      if (handled) return;
     }
 
     const signalBase = optionsRef.current?.signalUrl || `/api/sessions/${id}/signal`;
@@ -88,6 +85,8 @@ export interface StreamOptions {
   streamUrl?: string;
   /** Override the signal URL prefix (default: /api/sessions/{id}/signal) */
   signalUrl?: string;
+  /** Intercept A2UI button actions. Return true to prevent default signal send. */
+  onAction?: (eventName: string, action: A2uiClientAction) => boolean;
 }
 
 export function useWorkflowStream(workflowId: string | null, options?: StreamOptions) {
