@@ -1,0 +1,469 @@
+[
+  {
+    "createSurface": {
+      "catalogId": "https://a2ui.org/specification/v0_9/basic_catalog.json",
+      "sendDataModel": true,
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "children": [
+            "status_card",
+            "items_card",
+            "actions"
+          ],
+          "component": "Column",
+          "id": "root"
+        },
+        {
+          "child": "status_column",
+          "component": "Card",
+          "id": "status_card"
+        },
+        {
+          "children": [
+            "status_header",
+            "stage_row",
+            "eta_text"
+          ],
+          "component": "Column",
+          "id": "status_column"
+        },
+        {
+          "component": "Text",
+          "id": "status_header",
+          "text": {
+            "path": "/title"
+          },
+          "variant": "h3"
+        },
+        {
+          "children": [
+            "stage_placed",
+            "stage_confirmed",
+            "stage_preparing",
+            "stage_shipped",
+            "stage_delivered"
+          ],
+          "component": "Row",
+          "id": "stage_row"
+        },
+        {
+          "component": "Text",
+          "id": "stage_placed",
+          "text": "\u2705 Placed",
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "stage_confirmed",
+          "text": "\u2b1c Confirmed",
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "stage_preparing",
+          "text": "\u2b1c Preparing",
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "stage_shipped",
+          "text": "\u2b1c Shipped",
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "stage_delivered",
+          "text": "\u2b1c Delivered",
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "eta_text",
+          "text": {
+            "path": "/eta"
+          },
+          "variant": "body"
+        },
+        {
+          "child": "items_column",
+          "component": "Card",
+          "id": "items_card"
+        },
+        {
+          "children": [
+            "items_header",
+            "items_list",
+            "divider_1",
+            "total_text"
+          ],
+          "component": "Column",
+          "id": "items_column"
+        },
+        {
+          "component": "Text",
+          "id": "items_header",
+          "text": "Your Items",
+          "variant": "h4"
+        },
+        {
+          "children": {
+            "componentId": "item_row_template",
+            "path": "/items"
+          },
+          "component": "Column",
+          "id": "items_list"
+        },
+        {
+          "children": [
+            "item_name",
+            "item_qty",
+            "item_price"
+          ],
+          "component": "Row",
+          "id": "item_row_template",
+          "justify": "spaceBetween"
+        },
+        {
+          "component": "Text",
+          "id": "item_name",
+          "text": {
+            "path": "name"
+          },
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "item_qty",
+          "text": {
+            "path": "qty"
+          },
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "item_price",
+          "text": {
+            "path": "price"
+          },
+          "variant": "body"
+        },
+        {
+          "component": "Divider",
+          "id": "divider_1"
+        },
+        {
+          "component": "Text",
+          "id": "total_text",
+          "text": {
+            "path": "/total"
+          },
+          "variant": "h4"
+        },
+        {
+          "children": [
+            "cancel_btn",
+            "modify_btn"
+          ],
+          "component": "Row",
+          "id": "actions"
+        },
+        {
+          "action": {
+            "event": {
+              "context": {
+                "order_id": {
+                  "path": "/order_id"
+                }
+              },
+              "name": "cancel_order"
+            }
+          },
+          "child": "cancel_btn_label",
+          "component": "Button",
+          "id": "cancel_btn",
+          "variant": "borderless"
+        },
+        {
+          "component": "Text",
+          "id": "cancel_btn_label",
+          "text": "Cancel Order"
+        },
+        {
+          "action": {
+            "event": {
+              "name": "modify_order"
+            }
+          },
+          "child": "modify_btn_label",
+          "component": "Button",
+          "id": "modify_btn"
+        },
+        {
+          "component": "Text",
+          "id": "modify_btn_label",
+          "text": "Modify Order"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateDataModel": {
+      "surfaceId": "order",
+      "value": {
+        "eta": "Processing your order...",
+        "items": [
+          {
+            "name": "Pizza",
+            "price": "$24.00",
+            "qty": "\u00d72"
+          },
+          {
+            "name": "Salad",
+            "price": "$8.50",
+            "qty": "\u00d71"
+          }
+        ],
+        "order_id": "TEST123",
+        "title": "Order #TEST123 \u2014 Placed",
+        "total": "Total: $32.50"
+      }
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "component": "Text",
+          "id": "stage_confirmed",
+          "text": "\u2705 Confirmed",
+          "variant": "caption"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateDataModel": {
+      "surfaceId": "order",
+      "value": {
+        "eta": "Preparing soon...",
+        "title": "Order #TEST123 \u2014 Confirmed"
+      }
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "component": "Text",
+          "id": "stage_preparing",
+          "text": "\u2705 Preparing",
+          "variant": "caption"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateDataModel": {
+      "surfaceId": "order",
+      "value": {
+        "eta": "Being prepared now",
+        "title": "Order #TEST123 \u2014 Preparing"
+      }
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "action": {
+            "event": {
+              "name": "modify_order"
+            }
+          },
+          "child": "modify_btn_label",
+          "component": "Button",
+          "disabled": true,
+          "id": "modify_btn"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "component": "Text",
+          "id": "stage_shipped",
+          "text": "\u2705 Shipped",
+          "variant": "caption"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateDataModel": {
+      "surfaceId": "order",
+      "value": {
+        "eta": "ETA: 15 min",
+        "title": "Order #TEST123 \u2014 Shipped"
+      }
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "action": {
+            "event": {
+              "context": {
+                "order_id": {
+                  "path": "/order_id"
+                }
+              },
+              "name": "cancel_order"
+            }
+          },
+          "child": "cancel_btn_label",
+          "component": "Button",
+          "disabled": true,
+          "id": "cancel_btn",
+          "variant": "borderless"
+        },
+        {
+          "children": [
+            "status_header",
+            "stage_row",
+            "eta_text",
+            "tracking_row"
+          ],
+          "component": "Column",
+          "id": "status_column"
+        },
+        {
+          "align": "center",
+          "children": [
+            "tracking_icon",
+            "tracking_text"
+          ],
+          "component": "Row",
+          "id": "tracking_row"
+        },
+        {
+          "component": "Icon",
+          "id": "tracking_icon",
+          "name": "send"
+        },
+        {
+          "component": "Text",
+          "id": "tracking_text",
+          "text": {
+            "path": "/tracking"
+          },
+          "variant": "body"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateDataModel": {
+      "surfaceId": "order",
+      "value": {
+        "tracking": "Driver: Maria \u2022 Tracking: TRK-7829"
+      }
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "component": "Text",
+          "id": "stage_delivered",
+          "text": "\u2705 Delivered",
+          "variant": "caption"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateDataModel": {
+      "surfaceId": "order",
+      "value": {
+        "eta": "Delivered! \ud83c\udf89",
+        "title": "Order #TEST123 \u2014 Delivered"
+      }
+    },
+    "version": "v0.9"
+  },
+  {
+    "updateComponents": {
+      "components": [
+        {
+          "children": [
+            "rate_btn",
+            "reorder_btn"
+          ],
+          "component": "Row",
+          "id": "actions"
+        },
+        {
+          "action": {
+            "event": {
+              "name": "rate_order"
+            }
+          },
+          "child": "rate_btn_label",
+          "component": "Button",
+          "id": "rate_btn"
+        },
+        {
+          "component": "Text",
+          "id": "rate_btn_label",
+          "text": "\u2b50 Rate Order"
+        },
+        {
+          "action": {
+            "event": {
+              "name": "reorder"
+            }
+          },
+          "child": "reorder_btn_label",
+          "component": "Button",
+          "id": "reorder_btn",
+          "variant": "borderless"
+        },
+        {
+          "component": "Text",
+          "id": "reorder_btn_label",
+          "text": "\ud83d\udd04 Reorder"
+        }
+      ],
+      "surfaceId": "order"
+    },
+    "version": "v0.9"
+  }
+]
