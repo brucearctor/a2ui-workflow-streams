@@ -32,6 +32,16 @@ echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━�
 echo -e "${CYAN}  A2UI + Temporal Workflow Streams Demo${NC}"
 echo -e "${CYAN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
 
+# Kill anything already running on our ports
+PORTS="7233 8000 8233 5173 5174"
+STALE_PIDS=$(lsof -ti:${PORTS// /,} 2>/dev/null || true)
+if [ -n "$STALE_PIDS" ]; then
+    echo -e "\n${YELLOW}⚠ Cleaning up stale processes on ports: ${PORTS}${NC}"
+    echo "$STALE_PIDS" | xargs kill -9 2>/dev/null || true
+    sleep 1
+    echo -e "${GREEN}  Ports cleared.${NC}"
+fi
+
 # 1. Temporal dev server
 echo -e "\n${GREEN}[1/5]${NC} Starting Temporal dev server..."
 temporal server start-dev --log-level error &
