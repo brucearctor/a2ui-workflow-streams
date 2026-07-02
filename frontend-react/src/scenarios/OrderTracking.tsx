@@ -6,7 +6,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { A2uiSurface } from '@a2ui/react/v0_9';
 import { useWorkflowStream } from '../hooks/useWorkflowStream';
-import { StatusBadge, QRShare, EventLog, FragileOverlay, ControlsBar } from '../components/shared';
+import { StatusBadge, QRShare, EventLog, FragileOverlay, ControlsBar, ConnectionBanner } from '../components/shared';
 import { StageProgressBar } from '../components/StageProgressBar';
 import { useAutoDemo, AutoDemoOverlay, AutoDemoButton } from '../components/AutoDemo';
 import { useWorkerStatus, WorkerKillButton, WorkerDeadOverlay } from '../components/WorkerStatus';
@@ -297,7 +297,7 @@ export default function OrderTracking() {
           />
         )}
 
-        <StatusBadge status={status} workflowId={workflowId!} clientCount={clientCount} />
+        <StatusBadge status={status} workflowId={workflowId!} clientCount={clientCount} messageCount={messages.length} />
 
         <ControlsBar
           status={status}
@@ -331,6 +331,8 @@ export default function OrderTracking() {
           </div>
         )}
 
+        <ConnectionBanner status={status} />
+
         <section className={`surfaces ${surfaceFlash ? 'surface-flash' : ''}`}>
           {surfaces.map((surface) => (
             <div key={surface.id} className="surface-wrapper">
@@ -338,13 +340,6 @@ export default function OrderTracking() {
             </div>
           ))}
         </section>
-
-        {status === 'disconnected' && (
-          <Caption text="SSE closed. On reconnect, the full state replays from Temporal." />
-        )}
-        {status === 'reconnecting' && (
-          <Caption text="Reconnecting from offset 0 — the stream replays every message deterministically." />
-        )}
       </div>
 
       {devMode && (
