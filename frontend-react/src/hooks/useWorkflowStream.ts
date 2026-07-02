@@ -54,12 +54,16 @@ function safeProcess(processor: MessageProcessor, msg: A2uiMessage): void {
   }
 }
 
-function createProcessor(workflowIdRef: React.RefObject<string | null>): MessageProcessor {
+function createProcessor(
+  workflowIdRef: React.RefObject<string | null>,
+  optionsRef: React.RefObject<StreamOptions | undefined>,
+): MessageProcessor {
   return new MessageProcessor([basicCatalog], (action: A2uiClientAction) => {
     const id = workflowIdRef.current;
     if (!id) return;
     console.log('[A2UI] User action:', action);
-    fetch(`/api/sessions/${id}/signal/user_action`, {
+    const signalBase = optionsRef.current?.signalUrl || `/api/sessions/${id}/signal`;
+    fetch(`${signalBase}/user_action`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(action),
@@ -67,9 +71,18 @@ function createProcessor(workflowIdRef: React.RefObject<string | null>): Message
   });
 }
 
-export function useWorkflowStream(workflowId: string | null) {
+export interface StreamOptions {
+  /** Override the SSE stream URL (default: /api/sessions/{id}/stream) */
+  streamUrl?: string;
+  /** Override the signal URL prefix (default: /api/sessions/{id}/signal) */
+  signalUrl?: string;
+}
+
+export function useWorkflowStream(workflowId: string | null, options?: StreamOptions) {
   const workflowIdRef = useRef(workflowId);
   workflowIdRef.current = workflowId;
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   // Fresh processor per workflow — avoids "surface already exists" when switching orders
   const processorRef = useRef<MessageProcessor | null>(null);
@@ -82,13 +95,14 @@ export function useWorkflowStream(workflowId: string | null) {
   const sendSignal = useCallback(
     async (signalName: string, payload?: unknown) => {
       if (!workflowId) return;
-      await fetch(`/api/sessions/${workflowId}/signal/${signalName}`, {
+      const signalBase = options?.signalUrl || `/api/sessions/${workflowId}/signal`;
+      await fetch(`${signalBase}/${signalName}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: payload !== undefined ? JSON.stringify(payload) : undefined,
       });
     },
-    [workflowId],
+    [workflowId, options?.signalUrl],
   );
 
   // Simulate disconnect for durability demo
@@ -109,7 +123,8 @@ export function useWorkflowStream(workflowId: string | null) {
         setStatus('reconnecting');
 
         // Reconnect from offset 0 — the processor handles duplicates gracefully
-        const es = new EventSource(`/api/sessions/${wfId}/stream`);
+        const streamUrl = optionsRef.current?.streamUrl || `/api/sessions/${wfId}/stream`;
+        const es = new EventSource(streamUrl);
 
         es.onopen = () => {
           console.log('[SSE] Reconnected!');
@@ -149,7 +164,7 @@ export function useWorkflowStream(workflowId: string | null) {
     }
 
     // Create fresh processor for this workflow
-    const processor = createProcessor(workflowIdRef);
+    const processor = createProcessor(workflowIdRef, optionsRef);
     processorRef.current = processor;
     setMessages([]);
     setSurfaces([]);
@@ -163,7 +178,8 @@ export function useWorkflowStream(workflowId: string | null) {
       setSurfaces((prev) => prev.filter((s) => s.id !== id));
     });
 
-    const es = new EventSource(`/api/sessions/${workflowId}/stream`);
+    const streamUrl = options?.streamUrl || `/api/sessions/${workflowId}/stream`;
+    const es = new EventSource(streamUrl);
     esRef.current = es;
 
     es.onopen = () => {
@@ -197,7 +213,7 @@ export function useWorkflowStream(workflowId: string | null) {
       sub1.unsubscribe();
       sub2.unsubscribe();
     };
-  }, [workflowId]);
+  }, [workflowId, options?.streamUrl]);
 
   return { surfaces, status, sendSignal, messages, simulateDisconnect };
 }
