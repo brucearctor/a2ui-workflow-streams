@@ -1,4 +1,4 @@
-"""Temporal worker for the Order Tracking workflow."""
+"""Temporal worker for Order Tracking + Approval workflows."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ from temporalio.worker import Worker
 
 from src.order_tracking.workflows import OrderWorkflow
 from src.order_tracking.activities import validate_order, process_payment, assign_driver
+from src.approval.workflows import ApprovalWorkflow
+from src.approval.activities import validate_expense, process_approval, notify_requester
 
 
 async def main():
@@ -16,10 +18,14 @@ async def main():
     worker = Worker(
         client,
         task_queue='order-tracking',
-        workflows=[OrderWorkflow],
-        activities=[validate_order, process_payment, assign_driver],
+        workflows=[OrderWorkflow, ApprovalWorkflow],
+        activities=[
+            validate_order, process_payment, assign_driver,
+            validate_expense, process_approval, notify_requester,
+        ],
     )
-    print('Order tracking worker started on task queue: order-tracking')
+    print('Worker started on task queue: order-tracking')
+    print('  Workflows: OrderWorkflow, ApprovalWorkflow')
     await worker.run()
 
 
