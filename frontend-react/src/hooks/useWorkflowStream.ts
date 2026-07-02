@@ -62,6 +62,18 @@ function createProcessor(
     const id = workflowIdRef.current;
     if (!id) return;
     console.log('[A2UI] User action:', action);
+
+    // Post-workflow actions — workflow is complete, handle client-side
+    const eventName = (action as any)?.event?.name || (action as any)?.name;
+    if (eventName === 'rate_order') {
+      alert('⭐ Thanks for rating! (In production this would open a review form)');
+      return;
+    }
+    if (eventName === 'reorder') {
+      alert('🔄 Reorder placed! (In production this would start a new workflow)');
+      return;
+    }
+
     const signalBase = optionsRef.current?.signalUrl || `/api/sessions/${id}/signal`;
     fetch(`${signalBase}/user_action`, {
       method: 'POST',
