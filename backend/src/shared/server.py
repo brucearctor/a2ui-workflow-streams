@@ -3,14 +3,36 @@
 from __future__ import annotations
 
 import asyncio
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(os.path.dirname(__file__), '..', '..', '..', '.env'))
+load_dotenv()
 import json
 import logging
+import time
 from collections import defaultdict
 from uuid import uuid4
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+_rate_limits: dict[str, list[float]] = defaultdict(list)
+RATE_LIMIT_MAX = 30  # requests per window
+RATE_LIMIT_WINDOW = 60  # seconds
+
+def _check_rate_limit(client_id: str) -> bool:
+    """Returns True if rate limited."""
+    now = time.time()
+    timestamps = _rate_limits[client_id]
+    # Remove old entries
+    _rate_limits[client_id] = [t for t in timestamps if now - t < RATE_LIMIT_WINDOW]
+    if len(_rate_limits[client_id]) >= RATE_LIMIT_MAX:
+        return True
+    _rate_limits[client_id].append(now)
+    return False
 from sse_starlette.sse import EventSourceResponse
 from temporalio.client import Client
 from temporalio.contrib.workflow_streams import WorkflowStreamClient
@@ -20,17 +42,31 @@ from src.order_tracking.workflows import OrderWorkflow
 from src.order_tracking.types import OrderInput, OrderItem
 from src.approval.workflows import ApprovalWorkflow
 from src.approval.types import ApprovalInput, ExpenseItem
+from src.ai_concierge.workflows import ConciergeWorkflow
+from src.ai_concierge.types import ConciergeInput
 from src.shared.worker_manager import worker_manager
 
+import os
+
 logger = logging.getLogger(__name__)
+
+TEMPORAL_HOST = os.environ.get('TEMPORAL_HOST', 'localhost:7233')
+ALLOWED_ORIGINS = os.environ.get(
+    'CORS_ORIGINS',
+    'http://localhost:5173,http://localhost:5174,http://localhost:3000',
+).split(',')
 
 app = FastAPI(title='A2UI Workflow Streams Demo')
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*'],
-    allow_methods=['*'],
-    allow_headers=['*'],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=['GET', 'POST', 'OPTIONS'],
+    allow_headers=['Content-Type', 'Authorization'],
 )
+
+@app.get('/health')
+async def health():
+    return {'status': 'ok'}
 
 _temporal_client: Client | None = None
 
@@ -41,7 +77,7 @@ _client_counts: dict[str, int] = defaultdict(int)
 async def get_client() -> Client:
     global _temporal_client
     if _temporal_client is None:
-        _temporal_client = await Client.connect('localhost:7233')
+        _temporal_client = await Client.connect(TEMPORAL_HOST)
     return _temporal_client
 
 
@@ -166,8 +202,12 @@ async def stream_events(workflow_id: str, request: Request, from_offset: int = 0
         try:
             async for item in ws.topic('a2ui', type=dict).subscribe(from_offset=offset):
                 yield {'id': str(item.offset), 'data': json.dumps(item.data)}
+        except asyncio.CancelledError:
+            logger.debug('Client disconnected from SSE stream')
+            return
         except Exception as e:
-            logger.info(f'Stream ended for {workflow_id}: {e}')
+            logger.error(f'SSE stream error: {e}')
+            yield f'data: {{"error": "{str(e)}"}}\n\n'
         finally:
             _client_counts[workflow_id] = max(0, _client_counts[workflow_id] - 1)
             logger.info(f'Client disconnected from {workflow_id} (total: {_client_counts[workflow_id]})')
@@ -225,8 +265,12 @@ async def stream_approval(workflow_id: str, role: str, request: Request, from_of
         try:
             async for item in ws.topic(topic_name, type=dict).subscribe(from_offset=offset):
                 yield {'id': str(item.offset), 'data': json.dumps(item.data)}
+        except asyncio.CancelledError:
+            logger.debug('Client disconnected from SSE stream')
+            return
         except Exception as e:
-            logger.info(f'Approval stream ended for {workflow_id}/{role}: {e}')
+            logger.error(f'SSE stream error: {e}')
+            yield f'data: {{"error": "{str(e)}"}}\n\n'
         finally:
             _client_counts[workflow_id] = max(0, _client_counts[workflow_id] - 1)
         yield {'event': 'done', 'data': json.dumps({'reason': 'workflow_completed'})}
@@ -249,6 +293,107 @@ async def signal_approval(workflow_id: str, signal_name: str, body: dict | None 
         logger.warning(f'Signal {signal_name} failed for {workflow_id}: {e}')
         return {'error': str(e)}
     return {'ok': True}
+
+
+# ── AI Concierge ─────────────────────────────────────────────────
+
+class CreateConciergeRequest(BaseModel):
+    customer_name: str = Field(default='Guest', max_length=100)
+
+    @property
+    def validated_name(self) -> str:
+        name = self.customer_name.strip()[:100]
+        return name if name else 'Guest'
+
+class ChatMessageRequest(BaseModel):
+    text: str = Field(..., max_length=5000)
+
+    @property
+    def validated_text(self) -> str:
+        return self.text.strip()[:2000]  # 2KB max
+
+@app.post('/api/concierge')
+async def create_concierge(body: CreateConciergeRequest):
+    client = await get_client()
+    workflow_id = f'concierge-{uuid4().hex[:8]}'
+    concierge_input = ConciergeInput(customer_name=body.validated_name)
+    await client.start_workflow(
+        ConciergeWorkflow.run,
+        concierge_input,
+        id=workflow_id,
+        task_queue='order-tracking',
+    )
+    return {'workflow_id': workflow_id}
+
+@app.post('/api/concierge/{workflow_id}/message')
+async def send_chat_message(workflow_id: str, body: ChatMessageRequest, request: Request):
+    client_ip = request.client.host if request.client else 'unknown'
+    if _check_rate_limit(client_ip):
+        raise HTTPException(status_code=429, detail='Rate limit exceeded')
+
+    client = await get_client()
+    handle = client.get_workflow_handle(workflow_id)
+    await handle.signal(ConciergeWorkflow.user_message, body.validated_text)
+    return {'ok': True}
+
+@app.post('/api/concierge/{workflow_id}/signal/{signal_name}')
+async def signal_concierge(workflow_id: str, signal_name: str, body: dict | None = None):
+    client = await get_client()
+    handle = client.get_workflow_handle(workflow_id)
+    try:
+        if signal_name == 'fast_forward':
+            await handle.signal(ConciergeWorkflow.fast_forward)
+        elif signal_name == 'user_action':
+            await handle.signal(ConciergeWorkflow.user_action, body or {})
+        elif signal_name == 'end_session':
+            await handle.signal(ConciergeWorkflow.end_session)
+        else:
+            return {'error': f'Unknown signal: {signal_name}'}, 400
+    except Exception as e:
+        logger.warning(f'Signal {signal_name} failed for {workflow_id}: {e}')
+        return {'error': str(e)}
+    return {'ok': True}
+
+class ManagerDecisionRequest(BaseModel):
+    decision: str = Field(pattern='^(approved|rejected)$')
+
+@app.post('/api/concierge/{workflow_id}/approve')
+async def manager_approval(workflow_id: str, body: ManagerDecisionRequest, request: Request):
+    """Manager approves or rejects a high-value order."""
+    client_ip = request.client.host if request.client else 'unknown'
+    if _check_rate_limit(client_ip):
+        raise HTTPException(status_code=429, detail='Rate limit exceeded')
+
+    client = await get_client()
+    handle = client.get_workflow_handle(workflow_id)
+    await handle.signal(ConciergeWorkflow.manager_decision, body.decision)
+    logger.info(f'Manager decision for {workflow_id}: {body.decision}')
+    return {'ok': True, 'decision': body.decision}
+
+@app.get('/api/concierge/{workflow_id}/stream')
+async def stream_concierge(workflow_id: str, request: Request, from_offset: int = 0):
+    client = await get_client()
+    ws = WorkflowStreamClient.create(client, workflow_id)
+    last_event_id = request.headers.get('last-event-id')
+    offset = int(last_event_id) + 1 if last_event_id else from_offset
+
+    async def event_generator():
+        _client_counts[workflow_id] += 1
+        yield {'event': 'clients', 'data': json.dumps({'count': _client_counts[workflow_id]})}
+        try:
+            async for item in ws.topic('a2ui', type=dict).subscribe(from_offset=offset):
+                yield {'id': str(item.offset), 'data': json.dumps(item.data)}
+        except asyncio.CancelledError:
+            logger.debug('Client disconnected from SSE stream')
+            return
+        except Exception as e:
+            logger.error(f'SSE stream error: {e}')
+            yield f'data: {{"error": "{str(e)}"}}\n\n'
+        finally:
+            _client_counts[workflow_id] = max(0, _client_counts[workflow_id] - 1)
+        yield {'event': 'done', 'data': json.dumps({'reason': 'workflow_completed'})}
+
+    return EventSourceResponse(event_generator())
 
 
 # ── Admin (Demo Controls) ────────────────────────────────────────────
@@ -275,6 +420,9 @@ async def start_worker():
 @app.on_event('startup')
 async def startup_event():
     """Auto-start worker on BFF startup."""
-    logger.info('BFF starting — auto-starting worker...')
-    result = await worker_manager.start()
-    logger.info(f'Worker auto-start: {result}')
+    if worker_manager._external:
+        logger.info('BFF starting — worker managed externally')
+    else:
+        logger.info('BFF starting — auto-starting worker...')
+        result = await worker_manager.start()
+        logger.info(f'Worker auto-start: {result}')

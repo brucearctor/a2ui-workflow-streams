@@ -27,6 +27,10 @@
             # Tunneling (for live demos on phones/tablets)
             cloudflared
 
+            # Recording (demo GIF via Playwright)
+            playwright-driver.browsers
+            ffmpeg
+
             # Tools
             git
             jq
@@ -34,6 +38,10 @@
           ];
 
           shellHook = ''
+            # Point Playwright at nix-managed browsers
+            export PLAYWRIGHT_BROWSERS_PATH=${pkgs.playwright-driver.browsers}
+            export PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
+
             echo "🛒 a2ui-workflow-streams dev shell"
             echo "   python: $(python3 --version)"
             echo "   node:   $(node --version)"

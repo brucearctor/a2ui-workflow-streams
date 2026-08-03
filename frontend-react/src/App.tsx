@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
 import OrderTracking from './scenarios/OrderTracking';
 import ApprovalWorkflow from './scenarios/ApprovalWorkflow';
+import AiConcierge from './scenarios/AiConcierge';
 import './App.css';
 
 /* ── Route Helpers ──────────────────────────────────────────────── */
 
-type Scenario = 'order' | 'approval' | null;
+type Scenario = 'order' | 'approval' | 'ai-concierge' | null;
 
 function getRouteFromPath(): Scenario {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
   if (path === 'order') return 'order';
   if (path === 'approval') return 'approval';
+  if (path === 'ai-concierge') return 'ai-concierge';
   return null;
 }
 
@@ -21,9 +23,10 @@ function navigateTo(path: string) {
 
 /* ── Scenario Tabs / Landing ────────────────────────────────────── */
 
-const SCENARIOS: { id: 'order' | 'approval'; path: string; label: string; icon: string; tagline: string }[] = [
+const SCENARIOS: { id: 'order' | 'approval' | 'ai-concierge'; path: string; label: string; icon: string; tagline: string }[] = [
   { id: 'order', path: '/order', label: 'Order Tracking', icon: '🍕', tagline: 'Single surface, stage progression' },
   { id: 'approval', path: '/approval', label: 'Expense Approval', icon: '📋', tagline: 'Multi-surface, role-based views' },
+  { id: 'ai-concierge', path: '/ai-concierge', label: 'AI Concierge', icon: '🤖', tagline: 'LLM-generated UI, durable conversations' },
 ];
 
 function ScenarioTabs({ active }: { active: Scenario }) {
@@ -72,6 +75,7 @@ export default function App() {
 
       {scenario === 'order' && <OrderTracking />}
       {scenario === 'approval' && <ApprovalWorkflow />}
+      {scenario === 'ai-concierge' && <AiConcierge />}
       {scenario === null && (
         <div className="landing">
           <p className="landing-prompt">Pick a scenario to explore</p>

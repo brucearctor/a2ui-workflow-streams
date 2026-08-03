@@ -3,7 +3,7 @@
  * Runs through place order → fast forward → disconnect → reconnect → complete
  * with timed annotations explaining what's happening.
  */
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 
 export interface AutoDemoStep {
   label: string;

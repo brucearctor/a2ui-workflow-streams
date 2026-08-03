@@ -4,6 +4,20 @@ import { basicCatalog } from '@a2ui/react/v0_9';
 import type { ReactComponentImplementation } from '@a2ui/react/v0_9';
 import type { A2uiMessage, A2uiClientAction } from '@a2ui/web_core/v0_9';
 
+/**
+ * useWorkflowStream — React hook for consuming A2UI WorkflowStream events.
+ *
+ * Data flow:
+ *   Server (SSE) ──► EventSource ──► A2UI MessageProcessor ──► React state
+ *
+ * Key behaviors:
+ *   - Auto-reconnects on disconnect (1s backoff)
+ *   - Replays full stream on reconnect (Temporal delivers full history)
+ *   - Ignores "already exists" errors during replay (idempotent surfaces)
+ *   - Extracts data model updates for application state (messages, cart, etc.)
+ *   - Provides connection status (connected/reconnecting/disconnected)
+ */
+
 export type StreamStatus = 'idle' | 'connected' | 'reconnecting' | 'disconnected' | 'done';
 
 export interface MessageLogEntry {
@@ -39,7 +53,7 @@ function classifyMessage(msg: A2uiMessage): { type: string; summary: string } {
  * Safely process an A2UI message, ignoring "already exists" errors that
  * occur during reconnect/replay when the processor already has the surface.
  */
-function safeProcess(processor: MessageProcessor, msg: A2uiMessage): void {
+function safeProcess(processor: MessageProcessor<ReactComponentImplementation>, msg: A2uiMessage): void {
   try {
     processor.processMessages([msg]);
   } catch (err: unknown) {
@@ -57,7 +71,7 @@ function safeProcess(processor: MessageProcessor, msg: A2uiMessage): void {
 function createProcessor(
   workflowIdRef: React.RefObject<string | null>,
   optionsRef: React.RefObject<StreamOptions | undefined>,
-): MessageProcessor {
+): MessageProcessor<ReactComponentImplementation> {
   return new MessageProcessor([basicCatalog], (action: A2uiClientAction) => {
     const id = workflowIdRef.current;
     if (!id) return;
@@ -96,7 +110,7 @@ export function useWorkflowStream(workflowId: string | null, options?: StreamOpt
   optionsRef.current = options;
 
   // Fresh processor per workflow — avoids "surface already exists" when switching orders
-  const processorRef = useRef<MessageProcessor | null>(null);
+  const processorRef = useRef<MessageProcessor<ReactComponentImplementation> | null>(null);
 
   const [surfaces, setSurfaces] = useState<SurfaceModel<ReactComponentImplementation>[]>([]);
   const [status, setStatus] = useState<StreamStatus>('idle');
@@ -180,11 +194,11 @@ export function useWorkflowStream(workflowId: string | null, options?: StreamOpt
     setMessages([]);
     setSurfaces([]);
 
-    const sub1 = processor.onSurfaceCreated((surface) => {
+    const sub1 = processor.onSurfaceCreated((surface: SurfaceModel<ReactComponentImplementation>) => {
       console.log('[A2UI] Surface created:', surface.id);
       setSurfaces((prev) => [...prev, surface]);
     });
-    const sub2 = processor.onSurfaceDeleted((id) => {
+    const sub2 = processor.onSurfaceDeleted((id: string) => {
       console.log('[A2UI] Surface deleted:', id);
       setSurfaces((prev) => prev.filter((s) => s.id !== id));
     });
