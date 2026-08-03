@@ -13,10 +13,25 @@ if [ -f .env ]; then
     set -a; source .env; set +a
 fi
 
-if [ -z "$GOOGLE_API_KEY" ] && [ "$GOOGLE_GENAI_USE_VERTEXAI" != "true" ]; then
-    echo "⚠ No GOOGLE_API_KEY or Vertex AI auth detected."
-    echo "  AI Concierge will use canned responses (demo mode)."
-    echo "  Set GOOGLE_API_KEY in .env for live AI responses."
+# ── Auth validation ─────────────────────────────────────────────────
+if [ -n "$GOOGLE_API_KEY" ]; then
+    echo "✅ Auth: GOOGLE_API_KEY set (${GOOGLE_API_KEY:0:8}...)"
+elif [ "$GOOGLE_GENAI_USE_VERTEXAI" = "true" ]; then
+    ADC_FILE="$HOME/.config/gcloud/application_default_credentials.json"
+    if [ -f "$ADC_FILE" ]; then
+        echo "✅ Auth: Vertex AI (project=${GOOGLE_CLOUD_PROJECT:-not set})"
+    else
+        echo "⚠  Auth: Vertex AI enabled but no ADC found!"
+        echo "   Fix: gcloud auth application-default login"
+        echo "   Or:  set GOOGLE_API_KEY in .env instead"
+        echo ""
+        echo "   Demo will use canned responses until auth is fixed."
+    fi
+else
+    echo "ℹ️  Auth: No API key or Vertex AI configured"
+    echo "   AI Concierge will use canned responses (demo still works!)"
+    echo "   For live AI: set GOOGLE_API_KEY in .env"
+    echo "   Get a key:   https://aistudio.google.com/apikey"
 fi
 
 echo "✅ Environment validated"

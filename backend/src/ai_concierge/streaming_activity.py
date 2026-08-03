@@ -31,13 +31,16 @@ from temporalio.contrib.workflow_streams import WorkflowStreamClient
 
 logger = logging.getLogger(__name__)
 
-# Canned responses for demo fallback when LLM is unavailable
+# Canned responses for demo fallback when LLM is unavailable.
+# Aligned with DEMO_MESSAGES in workflows.py for consistent fast-forward flow.
 _FALLBACK_RESPONSES = [
-    "Welcome to Durable Eats! 🍕 I'm your AI concierge. I can help you browse our menu, find restaurants, or place an order. What sounds good?",
-    "Great choice! Our menu features: Margherita Pizza ($12), Pepperoni Pizza ($14), Caesar Salad ($8.50), Sparkling Water ($3), and Tiramisu ($7.50). What would you like to order?",
-    "I've noted your selection. Would you like me to add that to your cart? I can also check for dietary restrictions if needed.",
-    "Your order looks great! I'll get that confirmed for you. Is there anything else you'd like to add?",
-    "Order confirmed! You can track your order status in the Order Tracking tab. Enjoy your meal! 🎉",
+    "Welcome to Durable Eats! 🍕 I'm your AI concierge. I can help you browse our menu or place an order. What sounds good?",
+    "Here's our menu: **Margherita Pizza** ($12), **Pepperoni Pizza** ($14), **Caesar Salad** ($8.50), **Sparkling Water** ($3), **Tiramisu** ($7.50). What would you like?",
+    "Done! I've added 2 Margherita Pizzas to your cart. Anything else?",
+    "Added a Caesar Salad. Your cart now has: 2× Margherita Pizza ($24), 1× Caesar Salad ($8.50). Total: **$32.50**.",
+    "Your cart: 2× Margherita Pizza ($24), 1× Caesar Salad ($8.50). Total: **$32.50**. Ready to confirm?",
+    "Order confirmed! 🎉 You can track your order status in the Order Tracking tab.",
+    "You're welcome! Enjoy your meal! 😊",
 ]
 _fallback_counter = 0
 

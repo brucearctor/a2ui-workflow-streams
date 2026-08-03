@@ -144,6 +144,26 @@ async def main():
     print('  Workflows: OrderWorkflow, ApprovalWorkflow, ConciergeWorkflow (ADK)')
     print('  Plugins: GoogleAdkPlugin + A2uiPassthroughPlugin')
     print(f'  Model: {os.environ.get("GEMINI_MODEL", "gemini-3.5-flash")}')
+
+    # Show auth status so you know immediately if AI is live or fallback
+    api_key = os.environ.get('GOOGLE_API_KEY', '')
+    use_vertex = os.environ.get('GOOGLE_GENAI_USE_VERTEXAI', '').lower() == 'true'
+    if api_key:
+        print(f'  Auth: ✅ GOOGLE_API_KEY ({api_key[:8]}...)')
+    elif use_vertex:
+        # Check if ADC exists
+        adc_path = os.path.expanduser('~/.config/gcloud/application_default_credentials.json')
+        if os.path.exists(adc_path):
+            project = os.environ.get('GOOGLE_CLOUD_PROJECT', '(not set)')
+            print(f'  Auth: ✅ Vertex AI (project={project})')
+        else:
+            print('  Auth: ⚠️  Vertex AI enabled but no ADC found!')
+            print('         Run: gcloud auth application-default login')
+            print('         Falling back to canned responses.')
+    else:
+        print('  Auth: ℹ️  No API key or Vertex AI — using canned demo responses')
+        print('         Set GOOGLE_API_KEY in .env for live AI')
+
     await worker.run()
 
 
