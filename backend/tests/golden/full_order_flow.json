@@ -1,7 +1,7 @@
 [
   {
     "createSurface": {
-      "catalogId": "https://a2ui.org/specification/v0_9/basic_catalog.json",
+      "catalogId": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
       "sendDataModel": true,
       "surfaceId": "order"
     },
@@ -27,7 +27,6 @@
         {
           "children": [
             "status_header",
-            "stage_row",
             "eta_text"
           ],
           "component": "Column",
@@ -40,47 +39,6 @@
             "path": "/title"
           },
           "variant": "h3"
-        },
-        {
-          "children": [
-            "stage_placed",
-            "stage_confirmed",
-            "stage_preparing",
-            "stage_shipped",
-            "stage_delivered"
-          ],
-          "component": "Row",
-          "id": "stage_row"
-        },
-        {
-          "component": "Text",
-          "id": "stage_placed",
-          "text": "\u2705 Placed",
-          "variant": "caption"
-        },
-        {
-          "component": "Text",
-          "id": "stage_confirmed",
-          "text": "\u2b1c Confirmed",
-          "variant": "caption"
-        },
-        {
-          "component": "Text",
-          "id": "stage_preparing",
-          "text": "\u2b1c Preparing",
-          "variant": "caption"
-        },
-        {
-          "component": "Text",
-          "id": "stage_shipped",
-          "text": "\u2b1c Shipped",
-          "variant": "caption"
-        },
-        {
-          "component": "Text",
-          "id": "stage_delivered",
-          "text": "\u2b1c Delivered",
-          "variant": "caption"
         },
         {
           "component": "Text",
@@ -98,7 +56,8 @@
         {
           "children": [
             "items_header",
-            "items_list",
+            "item_row_0",
+            "item_row_1",
             "divider_1",
             "total_text"
           ],
@@ -112,45 +71,59 @@
           "variant": "h4"
         },
         {
-          "children": {
-            "componentId": "item_row_template",
-            "path": "/items"
-          },
-          "component": "Column",
-          "id": "items_list"
-        },
-        {
           "children": [
-            "item_name",
-            "item_qty",
-            "item_price"
+            "item_name_0",
+            "item_qty_0",
+            "item_price_0"
           ],
           "component": "Row",
-          "id": "item_row_template",
+          "id": "item_row_0",
           "justify": "spaceBetween"
         },
         {
           "component": "Text",
-          "id": "item_name",
-          "text": {
-            "path": "name"
-          },
+          "id": "item_name_0",
+          "text": "Pizza",
           "variant": "body"
         },
         {
           "component": "Text",
-          "id": "item_qty",
-          "text": {
-            "path": "qty"
-          },
+          "id": "item_qty_0",
+          "text": "\u00d72",
           "variant": "caption"
         },
         {
           "component": "Text",
-          "id": "item_price",
-          "text": {
-            "path": "price"
-          },
+          "id": "item_price_0",
+          "text": "$24.00",
+          "variant": "body"
+        },
+        {
+          "children": [
+            "item_name_1",
+            "item_qty_1",
+            "item_price_1"
+          ],
+          "component": "Row",
+          "id": "item_row_1",
+          "justify": "spaceBetween"
+        },
+        {
+          "component": "Text",
+          "id": "item_name_1",
+          "text": "Salad",
+          "variant": "body"
+        },
+        {
+          "component": "Text",
+          "id": "item_qty_1",
+          "text": "\u00d71",
+          "variant": "caption"
+        },
+        {
+          "component": "Text",
+          "id": "item_price_1",
+          "text": "$8.50",
           "variant": "body"
         },
         {
@@ -160,9 +133,7 @@
         {
           "component": "Text",
           "id": "total_text",
-          "text": {
-            "path": "/total"
-          },
+          "text": "Total: $32.50",
           "variant": "h4"
         },
         {
@@ -177,9 +148,7 @@
           "action": {
             "event": {
               "context": {
-                "order_id": {
-                  "path": "/order_id"
-                }
+                "order_id": "TEST123"
               },
               "name": "cancel_order"
             }
@@ -239,40 +208,12 @@
     "version": "v0.9"
   },
   {
-    "updateComponents": {
-      "components": [
-        {
-          "component": "Text",
-          "id": "stage_confirmed",
-          "text": "\u2705 Confirmed",
-          "variant": "caption"
-        }
-      ],
-      "surfaceId": "order"
-    },
-    "version": "v0.9"
-  },
-  {
     "updateDataModel": {
       "surfaceId": "order",
       "value": {
         "eta": "Preparing soon...",
         "title": "Order #TEST123 \u2014 Confirmed"
       }
-    },
-    "version": "v0.9"
-  },
-  {
-    "updateComponents": {
-      "components": [
-        {
-          "component": "Text",
-          "id": "stage_preparing",
-          "text": "\u2705 Preparing",
-          "variant": "caption"
-        }
-      ],
-      "surfaceId": "order"
     },
     "version": "v0.9"
   },
@@ -299,20 +240,6 @@
           "component": "Button",
           "disabled": true,
           "id": "modify_btn"
-        }
-      ],
-      "surfaceId": "order"
-    },
-    "version": "v0.9"
-  },
-  {
-    "updateComponents": {
-      "components": [
-        {
-          "component": "Text",
-          "id": "stage_shipped",
-          "text": "\u2705 Shipped",
-          "variant": "caption"
         }
       ],
       "surfaceId": "order"
@@ -352,7 +279,6 @@
         {
           "children": [
             "status_header",
-            "stage_row",
             "eta_text",
             "tracking_row"
           ],
@@ -362,16 +288,10 @@
         {
           "align": "center",
           "children": [
-            "tracking_icon",
             "tracking_text"
           ],
           "component": "Row",
           "id": "tracking_row"
-        },
-        {
-          "component": "Icon",
-          "id": "tracking_icon",
-          "name": "send"
         },
         {
           "component": "Text",
@@ -390,22 +310,8 @@
     "updateDataModel": {
       "surfaceId": "order",
       "value": {
-        "tracking": "Driver: Maria \u2022 Tracking: TRK-7829"
+        "tracking": "\ud83d\ude9a Driver: Maria \u2022 Tracking: TRK-7829"
       }
-    },
-    "version": "v0.9"
-  },
-  {
-    "updateComponents": {
-      "components": [
-        {
-          "component": "Text",
-          "id": "stage_delivered",
-          "text": "\u2705 Delivered",
-          "variant": "caption"
-        }
-      ],
-      "surfaceId": "order"
     },
     "version": "v0.9"
   },

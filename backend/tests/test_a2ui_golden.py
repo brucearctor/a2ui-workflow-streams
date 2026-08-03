@@ -41,7 +41,7 @@ def generate_full_flow() -> list[dict]:
 
     # Initial surface setup
     messages.extend(create_order_surface())
-    messages.extend(build_order_components())
+    messages.extend(build_order_components(state))
     messages.extend(build_order_data(state))
 
     # Stage transitions

@@ -1,0 +1,17 @@
+{
+  "name": "a2ui-workflow-streams-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "test:ui": "playwright test --ui",
+    "test:kill-resume": "playwright test tests/kill-resume.spec.ts",
+    "test:concierge": "playwright test tests/concierge-happy-path.spec.ts",
+    "test:order": "playwright test tests/order-tracking.spec.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}
