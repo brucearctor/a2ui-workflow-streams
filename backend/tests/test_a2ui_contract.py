@@ -29,7 +29,7 @@ from src.order_tracking.a2ui_messages import (
 # Schema loading with $ref resolution
 # ---------------------------------------------------------------------------
 
-SCHEMA_DIR = Path('/Users/ab/code/A2UI/specification/v0_9/json')
+SCHEMA_DIR = Path(os.environ.get('A2UI_SCHEMA_DIR', '/Users/ab/code/A2UI/specification/v0_9/json'))
 
 
 def _load_schema_with_refs():
@@ -108,7 +108,12 @@ def _load_schema_with_refs():
     return schema, registry
 
 
-SCHEMA, REGISTRY = _load_schema_with_refs()
+if SCHEMA_DIR.exists():
+    SCHEMA, REGISTRY = _load_schema_with_refs()
+else:
+    SCHEMA, REGISTRY = None, None
+
+pytestmark = pytest.mark.skipif(SCHEMA is None, reason='A2UI schema dir not available (set A2UI_SCHEMA_DIR)')
 
 
 def _validate(msg: dict) -> None:
@@ -144,7 +149,7 @@ def test_create_surface_validates():
 
 def test_update_components_validates():
     """Full component tree updateComponents message must pass schema validation."""
-    messages = build_order_components()
+    messages = build_order_components(_make_state())
     assert len(messages) == 1
     _validate(messages[0])
 
@@ -187,7 +192,7 @@ def test_full_order_flow_validates():
 
     # Initial surface + components + data
     all_messages.extend(create_order_surface())
-    all_messages.extend(build_order_components())
+    all_messages.extend(build_order_components(_make_state()))
     all_messages.extend(build_order_data(state))
 
     # Stage transitions
@@ -213,7 +218,7 @@ def test_every_component_has_id_and_component():
     state = _make_state()
     all_messages: list[dict] = []
 
-    all_messages.extend(build_order_components())
+    all_messages.extend(build_order_components(_make_state()))
 
     for stage in ('confirmed', 'preparing', 'shipped', 'delivered'):
         if stage == 'shipped':
@@ -235,7 +240,7 @@ def test_every_component_has_id_and_component():
 
 def test_root_component_exists():
     """The initial component tree must contain a component with id 'root'."""
-    messages = build_order_components()
+    messages = build_order_components(_make_state())
     assert len(messages) == 1
 
     components = messages[0]['updateComponents']['components']

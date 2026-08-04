@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import signal
 import subprocess
 import sys
@@ -15,6 +16,7 @@ class WorkerManager:
     def __init__(self):
         self._process: subprocess.Popen | None = None
         self._backend_dir = Path(__file__).parent.parent.parent  # backend/
+        self._external = os.environ.get('WORKER_MODE', 'subprocess') == 'external'
 
     @property
     def is_running(self) -> bool:
@@ -29,6 +31,8 @@ class WorkerManager:
         return None
 
     async def start(self) -> dict:
+        if self._external:
+            return {'status': 'external_mode', 'message': 'Worker managed externally'}
         if self.is_running:
             return {'status': 'already_running', 'pid': self.pid}
 
@@ -48,6 +52,8 @@ class WorkerManager:
             return {'status': 'failed', 'pid': None}
 
     async def kill(self) -> dict:
+        if self._external:
+            return {'status': 'external_mode', 'message': 'Worker managed externally — kill via process manager'}
         if not self.is_running:
             return {'status': 'not_running'}
 
@@ -66,6 +72,8 @@ class WorkerManager:
         return {'status': 'killed', 'pid': pid}
 
     def status(self) -> dict:
+        if self._external:
+            return {'running': True, 'mode': 'external', 'pid': None}
         return {
             'running': self.is_running,
             'pid': self.pid,

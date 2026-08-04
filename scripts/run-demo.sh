@@ -1,4 +1,26 @@
 #!/usr/bin/env bash
+
+# ── Pre-flight checks ────────────────────────────────────────────────
+if [ ! -f .env ]; then
+    if [ -f .env.example ]; then
+        echo "⚠️  No .env found. Copying .env.example → .env"
+        cp .env.example .env
+    fi
+fi
+
+# Source .env if it exists
+if [ -f .env ]; then
+    set -a; source .env; set +a
+fi
+
+if [ -z "$GOOGLE_API_KEY" ] && [ "$GOOGLE_GENAI_USE_VERTEXAI" != "true" ]; then
+    echo "⚠ No GOOGLE_API_KEY or Vertex AI auth detected."
+    echo "  AI Concierge will use canned responses (demo mode)."
+    echo "  Set GOOGLE_API_KEY in .env for live AI responses."
+fi
+
+echo "✅ Environment validated"
+
 # Start all components for the demo.
 # Usage: ./scripts/run-demo.sh
 #

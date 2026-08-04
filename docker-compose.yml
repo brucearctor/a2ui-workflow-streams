@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  temporal:
+    image: temporalio/auto-setup:latest
+    ports:
+      - "7233:7233"
+      - "8233:8233"  # UI
+    environment:
+      - DB=sqlite
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - TEMPORAL_HOST=temporal:7233
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash}
+      - CORS_ORIGINS=http://localhost,http://localhost:80
+      - WORKER_MODE=external
+    depends_on:
+      - temporal
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    command: uv run python -m src.order_tracking.worker
+    environment:
+      - TEMPORAL_HOST=temporal:7233
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.5-flash}
+    depends_on:
+      - temporal
+    restart: unless-stopped
+
+  restaurant-finder:
+    build: ./backend
+    command: uv run uvicorn src.restaurant_finder.server:app --host 0.0.0.0 --port 9001
+    ports:
+      - "9001:9001"
+    environment:
+      - A2A_RESTAURANT_FINDER_URL=http://restaurant-finder:9001
+    restart: unless-stopped
+
+  dietary-advisor:
+    build: ./backend
+    command: uv run uvicorn src.dietary_advisor.server:app --host 0.0.0.0 --port 9002
+    ports:
+      - "9002:9002"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend-react
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
