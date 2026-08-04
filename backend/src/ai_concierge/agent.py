@@ -274,7 +274,9 @@ def create_concierge_agent() -> LlmAgent:
         before_model_callback=_strip_transfer_context,
         tools=[
             activity_tool(get_menu, **_TOOL_TIMEOUT),
-            activity_tool(a2a_find_restaurants, **_TOOL_TIMEOUT),
+            # NOTE: a2a_find_restaurants disabled — triggers ADK KeyError('cuisine')
+            # in _handle_params_as_deferred_annotations when wrapped by activity_tool.
+            # Re-enable when https://github.com/google/adk-python/issues/XXXX is fixed.
         ],
     )
 
@@ -287,7 +289,8 @@ def create_concierge_agent() -> LlmAgent:
             activity_tool(add_to_cart, **_TOOL_TIMEOUT),
             activity_tool(remove_from_cart, **_TOOL_TIMEOUT),
             activity_tool(get_cart, **_TOOL_TIMEOUT),
-            activity_tool(a2a_check_dietary_safety, **_TOOL_TIMEOUT),
+            # NOTE: a2a_check_dietary_safety disabled — list[str] params trigger
+            # ADK KeyError in _handle_params_as_deferred_annotations via activity_tool.
         ],
     )
 

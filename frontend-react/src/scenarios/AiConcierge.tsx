@@ -234,10 +234,10 @@ export default function AiConcierge() {
     setIsListening(true);
   }, [isListening]);
 
-  // Auto-scroll to bottom on new messages
+  // Auto-scroll to bottom on new messages and after reconnect
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chatMessages.length, isTyping, surfaces.length]);
+  }, [chatMessages.length, isTyping, surfaces.length, status]);
 
   // Start a new concierge session
   const startChat = useCallback(async () => {
