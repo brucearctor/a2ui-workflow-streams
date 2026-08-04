@@ -110,13 +110,7 @@ export default function DevToolsPanel({ messages, onClose }: DevToolsPanelProps)
 
       {/* Live data flow indicator */}
       <div className="devtools-flow">
-        <span className="flow-node">Temporal</span>
-        <span className="flow-arrow">→</span>
-        <span className="flow-node">ADK Agent</span>
-        <span className="flow-arrow">→</span>
-        <span className="flow-node">WorkflowStream</span>
-        <span className="flow-arrow active">→</span>
-        <span className="flow-node active">Browser</span>
+        <span className="flow-label">Live event stream</span>
       </div>
 
       <div className="devtools-metrics">
@@ -126,15 +120,15 @@ export default function DevToolsPanel({ messages, onClose }: DevToolsPanelProps)
         </div>
         <div className="metric-card cost">
           <div className="metric-label">Cost</div>
-          <div className="metric-value">{formatCost(metrics?.total_cost)}</div>
+          <div className="metric-value">{formatCost(metrics?.total_cost_usd)}</div>
         </div>
         <div className="metric-card turns">
           <div className="metric-label">Turns</div>
-          <div className="metric-value">{metrics?.turns || 0}</div>
+          <div className="metric-value">{metrics?.turn_count || 0}</div>
         </div>
         <div className="metric-card tools">
           <div className="metric-label">Tools Called</div>
-          <div className="metric-value">{metrics?.tools_called || 0}</div>
+          <div className="metric-value">{metrics?.tool_call_count || 0}</div>
         </div>
       </div>
 
