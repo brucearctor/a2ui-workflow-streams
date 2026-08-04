@@ -102,7 +102,7 @@ export default function OrderTracking() {
   const simulateDisconnectRef = useRef(simulateDisconnect);
   simulateDisconnectRef.current = simulateDisconnect;
 
-  const { workerAlive, killing, restarting, killWorker, restartWorker } =
+  const { workerAlive, killing, restarting, killWorker, restartWorker, downSince } =
     useWorkerStatus();
 
   // Surface flash on new messages
@@ -305,7 +305,7 @@ export default function OrderTracking() {
 
   if (!workerAlive && workflowId) {
     return (
-      <WorkerDeadOverlay onRestart={restartWorker} restarting={restarting} />
+      <WorkerDeadOverlay onRestart={restartWorker} restarting={restarting} downSince={downSince} />
     );
   }
 
@@ -355,7 +355,7 @@ export default function OrderTracking() {
           </div>
         )}
 
-        <ConnectionBanner status={status} />
+        <ConnectionBanner status={status} messageCount={messages.length} />
 
         <section className={`surfaces ${surfaceFlash ? 'surface-flash' : ''}`}>
           {surfaces.map((surface) => (
