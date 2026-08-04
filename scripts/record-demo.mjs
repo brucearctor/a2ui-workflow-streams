@@ -45,7 +45,7 @@ async function humanType(page, selector, text) {
  * Counts bubbles before, then waits for count to increase.
  * Much more robust than hardcoding bubble counts.
  */
-async function waitForResponse(page, timeoutMs = 30000) {
+async function waitForResponse(page, timeoutMs = 45000) {
   const before = await page.evaluate(() =>
     document.querySelectorAll('.chat-bubble').length
   );
@@ -54,6 +54,29 @@ async function waitForResponse(page, timeoutMs = 30000) {
     before,
     { timeout: timeoutMs },
   ).catch(() => console.log('  ⚠ No new bubble within timeout'));
+}
+
+/**
+ * Wait for streaming to finish — text stops changing for 2s.
+ * This ensures the full LLM response is visible in the recording.
+ */
+async function waitForStreamingDone(page, stableMs = 2000, timeoutMs = 30000) {
+  const start = Date.now();
+  let lastText = '';
+  let stableSince = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const currentText = await page.evaluate(() => {
+      const bubbles = document.querySelectorAll('.chat-bubble');
+      return bubbles.length ? bubbles[bubbles.length - 1].textContent : '';
+    });
+    if (currentText !== lastText) {
+      lastText = currentText;
+      stableSince = Date.now();
+    } else if (Date.now() - stableSince >= stableMs) {
+      return; // Text stable — streaming done
+    }
+    await wait(300);
+  }
 }
 
 async function main() {
@@ -109,7 +132,8 @@ async function main() {
     await page.click('.place-order-btn');
     console.log('  ▸ Waiting for greeting...');
     await page.waitForSelector('.chat-bubble', { timeout: 15000 });
-    await wait(3000);  // Let the greeting stream in fully
+    await waitForStreamingDone(page);  // Let greeting fully stream in
+    await wait(3000);  // Hold so viewer can read the greeting
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // Act 2: Chat — simple, predictable prompts
@@ -123,7 +147,8 @@ async function main() {
     await page.click('.chat-send-btn');
     console.log('  ▸ Waiting for menu response...');
     await waitForResponse(page);
-    await wait(3000);  // Let streaming complete
+    await waitForStreamingDone(page);  // Wait for full response to render
+    await wait(4000);  // Hold so viewer can read the menu
 
     // Add a specific item — simple, deterministic
     console.log('  ▸ Adding to cart');
@@ -131,7 +156,8 @@ async function main() {
     await wait(200);
     await page.click('.chat-send-btn');
     await waitForResponse(page);
-    await wait(2500);
+    await waitForStreamingDone(page);
+    await wait(4000);  // Hold so viewer can read confirmation
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     // Act 3: Toggle Dev Mode (press D) — show traces
@@ -166,17 +192,18 @@ async function main() {
     // Wait for recovery — worker comes back, overlay disappears
     await page.waitForFunction(
       () => !document.querySelector('.worker-dead-overlay'),
-      { timeout: 20000 },
+      { timeout: 30000 },
     ).catch(() => console.log('  ⚠ Overlay did not disappear (timeout)'));
-    await wait(2000);  // Show recovered state — cart still there!
+    await wait(3000);  // Show recovered state — cart still there!
 
     // Prove the cart survived — simple question
     console.log('  ▸ Post-recovery: verifying cart');
     await humanType(page, '.chat-input', "What's in my cart?");
     await wait(200);
     await page.click('.chat-send-btn');
-    await waitForResponse(page);
-    await wait(3000);  // Let the proof stream in
+    await waitForResponse(page, 60000);  // LLM needs time after worker restart
+    await waitForStreamingDone(page);
+    await wait(5000);  // Hold so viewer can see the cart proof
 
     console.log('  ✅ Recording complete!');
 
