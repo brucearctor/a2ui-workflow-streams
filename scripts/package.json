@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Dev dependencies for demo recording scripts",
+  "devDependencies": {
+    "playwright": "1.62"
+  }
+}

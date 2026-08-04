@@ -40,6 +40,22 @@ async function humanType(page, selector, text) {
   }
 }
 
+/**
+ * Wait for a new assistant message to appear.
+ * Counts bubbles before, then waits for count to increase.
+ * Much more robust than hardcoding bubble counts.
+ */
+async function waitForResponse(page, timeoutMs = 30000) {
+  const before = await page.evaluate(() =>
+    document.querySelectorAll('.chat-bubble').length
+  );
+  await page.waitForFunction(
+    (prev) => document.querySelectorAll('.chat-bubble').length > prev,
+    before,
+    { timeout: timeoutMs },
+  ).catch(() => console.log('  ⚠ No new bubble within timeout'));
+}
+
 async function main() {
   console.log('🎬 Starting demo recording...');
   console.log(`   URL: ${BASE_URL}`);
@@ -70,9 +86,9 @@ async function main() {
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await wait(1000);
 
-    // Click on AI Concierge tab if not already selected
+    // Click on AI Concierge tab (use first match to avoid ambiguity)
     const conciergeTab = page.locator('.scenario-tab-label:text("AI Concierge")');
-    if (await conciergeTab.isVisible()) {
+    if (await conciergeTab.isVisible().catch(() => false)) {
       await conciergeTab.click();
       await wait(500);
     }
@@ -93,60 +109,57 @@ async function main() {
     await page.click('.place-order-btn');
     console.log('  ▸ Waiting for greeting...');
     await page.waitForSelector('.chat-bubble', { timeout: 15000 });
-    await wait(2000);  // Let the greeting stream in
+    await wait(3000);  // Let the greeting stream in fully
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // Act 2: Chat — order food
+    // Act 2: Chat — simple, predictable prompts
+    //
+    // Use short prompts that reliably trigger the right agent
+    // without complex parsing or multi-tool chains.
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    console.log('  ▸ Act 2: Ordering food');
-    await humanType(page, '.chat-input', 'I want to order Italian food for dinner');
+    console.log('  ▸ Act 2: Asking for the menu');
+    await humanType(page, '.chat-input', "What's on the menu?");
     await wait(200);
     await page.click('.chat-send-btn');
-    console.log('  ▸ Waiting for agent response...');
+    console.log('  ▸ Waiting for menu response...');
+    await waitForResponse(page);
+    await wait(3000);  // Let streaming complete
 
-    // Wait for the assistant to respond (look for more than the greeting bubble)
-    await page.waitForFunction(
-      () => document.querySelectorAll('.chat-bubble').length >= 3,
-      { timeout: 30000 },
-    );
-    await wait(2500);  // Let streaming complete
-
-    // Use fast-forward for the next message (press F)
-    console.log('  ▸ Fast-forwarding with menu selection');
-    await page.keyboard.press('f');
-    await page.waitForFunction(
-      () => document.querySelectorAll('.chat-bubble').length >= 5,
-      { timeout: 30000 },
-    );
+    // Add a specific item — simple, deterministic
+    console.log('  ▸ Adding to cart');
+    await humanType(page, '.chat-input', 'Add 2 margherita pizzas to my cart');
+    await wait(200);
+    await page.click('.chat-send-btn');
+    await waitForResponse(page);
     await wait(2500);
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // Act 3: Toggle Dev Mode (press D)
+    // Act 3: Toggle Dev Mode (press D) — show traces
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     console.log('  ▸ Act 3: Dev Mode');
     await page.keyboard.press('d');
-    await wait(1500);  // Show the DevTools panel
+    await wait(2000);  // Show the DevTools panel with traces
 
-    // Show it for a beat, then close
+    // Close dev mode
     await page.keyboard.press('d');
     await wait(500);
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // Act 4: Kill the Worker — the money shot
+    // Act 4: Kill the Worker — the money shot 💀
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     console.log('  ▸ Act 4: KILL THE WORKER 💀');
     const killBtn = page.locator('button:has-text("Kill Worker")');
-    if (await killBtn.isVisible()) {
+    if (await killBtn.isVisible().catch(() => false)) {
       await killBtn.click();
     }
-    await wait(2000);  // Show the WorkerDeadOverlay
+    await wait(3000);  // Hold on the WorkerDeadOverlay — let it sink in
 
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    // Act 5: Recovery — Temporal brings it back
+    // Act 5: Recovery — Temporal brings it all back
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     console.log('  ▸ Act 5: RECOVERY — restarting worker');
     const restartBtn = page.locator('button:has-text("Restart")');
-    if (await restartBtn.isVisible()) {
+    if (await restartBtn.isVisible().catch(() => false)) {
       await restartBtn.click();
     }
 
@@ -155,18 +168,15 @@ async function main() {
       () => !document.querySelector('.worker-dead-overlay'),
       { timeout: 20000 },
     ).catch(() => console.log('  ⚠ Overlay did not disappear (timeout)'));
-    await wait(2000);  // Show recovered state
+    await wait(2000);  // Show recovered state — cart still there!
 
-    // Send one more message to prove everything works
-    console.log('  ▸ Sending post-recovery message');
-    await humanType(page, '.chat-input', 'Is my order still there?');
+    // Prove the cart survived — simple question
+    console.log('  ▸ Post-recovery: verifying cart');
+    await humanType(page, '.chat-input', "What's in my cart?");
+    await wait(200);
     await page.click('.chat-send-btn');
-    await page.waitForFunction(
-      (prev) => document.querySelectorAll('.chat-bubble').length > prev,
-      await page.evaluate(() => document.querySelectorAll('.chat-bubble').length),
-      { timeout: 30000 },
-    ).catch(() => {});
-    await wait(3000);  // Let the final response stream in
+    await waitForResponse(page);
+    await wait(3000);  // Let the proof stream in
 
     console.log('  ✅ Recording complete!');
 
