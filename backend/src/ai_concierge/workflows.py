@@ -50,13 +50,14 @@ with workflow.unsafe.imports_passed_through():
     # is applied in worker.py (module level, outside Temporal sandbox).
 
 DEMO_MESSAGES = [
-    'I want to order dinner for 4, something Italian',
-    'Can you find Italian restaurants near me?',
-    '2 margherita pizzas, a Caesar salad, and 2 sparkling waters',
-    'I have a shellfish allergy — can you check if those items are safe?',
-    'Great, confirm my order!',
-    'Is my order still coming?',
-    'Thanks!',
+    # Each message triggers exactly one agent/tool — simple and predictable
+    "What's on the menu?",                    # → Menu Advisor, get_menu
+    'Add 2 margherita pizzas please',         # → Cart Manager, add_to_cart
+    'Also add a Caesar salad',                # → Cart Manager, add_to_cart
+    "What's in my cart?",                     # → Cart Manager, get_cart
+    'Confirm my order!',                      # → Order Confirmer, confirm_order
+    "What's my order status?",                # → Concierge (general)
+    'Thanks!',                                # → Concierge (general)
 ]
 
 CATALOG = 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json'
