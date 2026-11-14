@@ -10,6 +10,11 @@
 
 # Durable Generative UI
 
+> 🚀 **New: All-Go Production Edition & Related Slides:**
+> * **100% Go Production Repository:** [brucearctor/durable-a2ui](https://github.com/brucearctor/durable-a2ui) — Features Go ADK v2.7, A2A JSON-RPC 2.0 microservices (`:9001`–`:9004`), A2UI v1.0, Temporal Go, 5 modular scenarios, and audience mobile quorum voting.
+> * **Presentation Deck 1 (Talk Slides):** [Google Slides: The Agent Interoperability Stack](https://docs.google.com/presentation/d/12E7tx-6DkCLqqWFvItu_chxdHILgFS69X9Iu0g6FOb8/edit?slide=id.p#slide=id.p)
+> * **Presentation Deck 2 (Companion Visuals):** [Google Slides: Architecture & Visuals](https://docs.google.com/presentation/d/1bpdmA4iASw5f3rqMmR9joUri--oGDc7iSn9tS7TW3QM/edit?slide=id.p#slide=id.p)
+
 **Your UI is a projection of workflow state — durable, recoverable, and alive across devices and crashes.**
 
 Streaming rich agent interfaces with [A2UI](https://github.com/google/A2UI) and [Temporal Workflow Streams](https://docs.temporal.io/develop/python/libraries/workflow-streams).
