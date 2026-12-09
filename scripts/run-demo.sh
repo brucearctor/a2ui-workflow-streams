@@ -8,9 +8,15 @@ if [ ! -f .env ]; then
     fi
 fi
 
+CALLER_OFFLINE_MODE="${OFFLINE_MODE:-}"
+
 # Source .env if it exists
 if [ -f .env ]; then
     set -a; source .env; set +a
+fi
+
+if [ -n "$CALLER_OFFLINE_MODE" ]; then
+    export OFFLINE_MODE="$CALLER_OFFLINE_MODE"
 fi
 
 # ── Auth validation ─────────────────────────────────────────────────
