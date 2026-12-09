@@ -14,7 +14,9 @@ if [ -f .env ]; then
 fi
 
 # ── Auth validation ─────────────────────────────────────────────────
-if [ -n "${GOOGLE_API_KEY:-}" ]; then
+if [ "${OFFLINE_MODE:-false}" = "true" ]; then
+    echo "ℹ️  Auth: OFFLINE_MODE=true — using instant canned demo responses"
+elif [ -n "${GOOGLE_API_KEY:-}" ]; then
     echo "✅ Auth: GOOGLE_API_KEY set (${GOOGLE_API_KEY:0:8}...)"
 elif [ "${GOOGLE_GENAI_USE_VERTEXAI:-}" = "true" ]; then
     ADC_FILE="$HOME/.config/gcloud/application_default_credentials.json"

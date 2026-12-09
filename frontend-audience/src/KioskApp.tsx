@@ -16,7 +16,7 @@ import './KioskApp.css';
 
 type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'done';
 
-function safeProcess(processor: MessageProcessor, msg: A2uiMessage): void {
+function safeProcess(processor: MessageProcessor<ReactComponentImplementation>, msg: A2uiMessage): void {
   try {
     processor.processMessages([msg]);
   } catch (err: unknown) {
@@ -34,7 +34,7 @@ export default function KioskApp() {
 
   const [surfaces, setSurfaces] = useState<SurfaceModel<ReactComponentImplementation>[]>([]);
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
-  const processorRef = useRef<MessageProcessor | null>(null);
+  const processorRef = useRef<MessageProcessor<ReactComponentImplementation> | null>(null);
 
   // Determine stream URL based on role
   const streamUrl = role
