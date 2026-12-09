@@ -48,6 +48,7 @@ export function StatusBadge({ status, workflowId, clientCount, messageCount }: {
 
 export function QRShare({ workflowId, role }: { workflowId: string; role?: string }) {
   const [showQR, setShowQR] = useState(false);
+  const [qrError, setQrError] = useState(false);
   // Point to audience kiosk app (port 5174) when running locally
   const audienceOrigin = window.location.port === '5173'
     ? window.location.origin.replace(':5173', ':5174')
@@ -58,12 +59,18 @@ export function QRShare({ workflowId, role }: { workflowId: string; role?: strin
 
   return (
     <div className="qr-share">
-      <button className="share-btn" onClick={() => setShowQR(!showQR)}>
+      <button className="share-btn" onClick={() => { if (!showQR) setQrError(false); setShowQR(!showQR); }}>
         {showQR ? <><X size={14} aria-hidden="true" style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Close</> : <><Share2 size={14} aria-hidden="true" style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '4px' }} /> Share Live</>}
       </button>
       {showQR && (
         <div className="qr-popover">
-          <img src={qrUrl} alt="QR Code" width={180} height={180} />
+          {qrError ? (
+            <div style={{ width: '180px', height: '180px', margin: '0 auto 8px', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '12px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px dashed var(--border)', color: 'var(--text-3)', fontSize: '0.72rem', lineHeight: '1.4' }}>
+              Offline Mode — QR image unavailable. Copy or open URL below.
+            </div>
+          ) : (
+            <img src={qrUrl} alt="QR Code" width={180} height={180} onError={() => setQrError(true)} />
+          )}
           <p className="qr-hint">Scan to watch on another device (audience kiosk)</p>
           <button className="qr-url" onClick={() => navigator.clipboard.writeText(shareUrl)} style={{ border: 'none', background: 'rgba(255,255,255,0.03)', display: 'block', width: '100%' }}>
             {shareUrl.replace(audienceOrigin, '')}

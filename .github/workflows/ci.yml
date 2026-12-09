@@ -24,10 +24,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install
+      - name: Install Presenter UI
         run: cd frontend-react && npm ci
-      - name: Typecheck
+      - name: Typecheck Presenter UI
         run: cd frontend-react && npx tsc --noEmit
+      - name: Install Audience Kiosk
+        run: cd frontend-audience && npm ci
+      - name: Typecheck Audience Kiosk
+        run: cd frontend-audience && npx tsc --noEmit
 
   lint:
     runs-on: ubuntu-latest
@@ -36,10 +40,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install
+      - name: Install Presenter UI
         run: cd frontend-react && npm ci
-      - name: Lint
+      - name: Lint Presenter UI
         run: cd frontend-react && npx oxlint .
+      - name: Install Audience Kiosk
+        run: cd frontend-audience && npm ci
+      - name: Lint Audience Kiosk
+        run: cd frontend-audience && npx oxlint .
 
   docker-build:
     runs-on: ubuntu-latest

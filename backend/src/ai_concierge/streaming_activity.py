@@ -45,6 +45,23 @@ _FALLBACK_RESPONSES = [
 _fallback_counter = 0
 
 
+def _next_fallback_response() -> LlmResponse:
+    """Return the next deterministic demo response when offline or on LLM failure."""
+    global _fallback_counter
+    fallback_text = _FALLBACK_RESPONSES[
+        _fallback_counter % len(_FALLBACK_RESPONSES)
+    ]
+    _fallback_counter += 1
+    return LlmResponse(
+        content=types.Content(
+            role='model',
+            parts=[types.Part.from_text(text=fallback_text)],
+        ),
+        partial=False,
+        finish_reason=types.FinishReason.STOP,
+    )
+
+
 @dataclass
 class StreamingInvokeInput:
     """Input for invoke_model_with_ui_streaming."""
@@ -80,33 +97,24 @@ async def invoke_model_with_ui_streaming(
     3. Returns [clean_response] for ADK processing
     """
     llm_request = input.llm_request
-    if llm_request.model is None:
-        raise ValueError("No model name provided, could not create LLM.")
+    if os.environ.get('OFFLINE_MODE', '').lower() == 'true':
+        responses = [_next_fallback_response()]
+    else:
+        if llm_request.model is None:
+            raise ValueError("No model name provided, could not create LLM.")
 
-    llm = LLMRegistry.new_llm(llm_request.model)
-    if not llm:
-        raise ValueError(f"Failed to create LLM for model: {llm_request.model}")
+        llm = LLMRegistry.new_llm(llm_request.model)
+        if not llm:
+            raise ValueError(f"Failed to create LLM for model: {llm_request.model}")
 
-    # Call LLM non-streaming (clean response, no aggregator issues)
-    try:
-        responses = await _collect_with_timeout(llm, llm_request)
-    except Exception as e:
-        global _fallback_counter
-        logger.warning(
-            f'LLM call failed ({type(e).__name__}: {e}), using demo fallback'
-        )
-        fallback_text = _FALLBACK_RESPONSES[
-            _fallback_counter % len(_FALLBACK_RESPONSES)
-        ]
-        _fallback_counter += 1
-        responses = [LlmResponse(
-            content=types.Content(
-                role='model',
-                parts=[types.Part.from_text(text=fallback_text)],
-            ),
-            partial=False,
-            finish_reason=types.FinishReason.STOP,
-        )]
+        # Call LLM non-streaming (clean response, no aggregator issues)
+        try:
+            responses = await _collect_with_timeout(llm, llm_request)
+        except Exception as e:
+            logger.warning(
+                f'LLM call failed ({type(e).__name__}: {e}), using demo fallback'
+            )
+            responses = [_next_fallback_response()]
 
     if not responses:
         return [LlmResponse(finish_reason=types.FinishReason.STOP, partial=False)]
