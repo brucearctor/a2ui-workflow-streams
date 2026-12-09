@@ -14,9 +14,9 @@ if [ -f .env ]; then
 fi
 
 # ── Auth validation ─────────────────────────────────────────────────
-if [ -n "$GOOGLE_API_KEY" ]; then
+if [ -n "${GOOGLE_API_KEY:-}" ]; then
     echo "✅ Auth: GOOGLE_API_KEY set (${GOOGLE_API_KEY:0:8}...)"
-elif [ "$GOOGLE_GENAI_USE_VERTEXAI" = "true" ]; then
+elif [ "${GOOGLE_GENAI_USE_VERTEXAI:-}" = "true" ]; then
     ADC_FILE="$HOME/.config/gcloud/application_default_credentials.json"
     if [ -f "$ADC_FILE" ]; then
         echo "✅ Auth: Vertex AI (project=${GOOGLE_CLOUD_PROJECT:-not set})"
@@ -59,7 +59,7 @@ NC='\033[0m'
 
 cleanup() {
     echo -e "\n${YELLOW}Shutting down...${NC}"
-    kill $TEMPORAL_PID $BFF_PID $FRONTEND_PID $AUDIENCE_PID 2>/dev/null || true
+    kill ${TEMPORAL_PID:-} ${BFF_PID:-} ${FRONTEND_PID:-} ${AUDIENCE_PID:-} 2>/dev/null || true
     wait 2>/dev/null || true
     echo -e "${GREEN}Done.${NC}"
 }

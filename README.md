@@ -1,6 +1,6 @@
 <div align="center">
 
-[![CI](https://github.com/brucearctor/a2ui-workflow-streams/actions/workflows/ci.yml/badge.svg?branch=feat/ai-concierge)](https://github.com/brucearctor/a2ui-workflow-streams/actions)
+[![CI](https://github.com/brucearctor/a2ui-workflow-streams/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/brucearctor/a2ui-workflow-streams/actions)
 [![ADK](https://img.shields.io/badge/ADK-v2.6-blue?logo=google&logoColor=white)](https://google.github.io/adk-docs/)
 [![Temporal](https://img.shields.io/badge/Temporal-Workflow%20Streams-8B5CF6?logo=temporal&logoColor=white)](https://docs.temporal.io/develop/python/libraries/workflow-streams)
 [![A2UI](https://img.shields.io/badge/A2UI-v0.10-10B981?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJ3aGl0ZSI+PHBhdGggZD0iTTEyIDJMMiAyMmgyMEwxMiAyeiIvPjwvc3ZnPg==)](https://a2ui.org)
@@ -13,7 +13,12 @@
 > 🚀 **New: All-Go Production Edition & Related Slides:**
 > * **100% Go Production Repository:** [brucearctor/durable-a2ui](https://github.com/brucearctor/durable-a2ui) — Features Go ADK v2.7, A2A JSON-RPC 2.0 microservices (`:9001`–`:9004`), A2UI v1.0, Temporal Go, 5 modular scenarios, and audience mobile quorum voting.
 > * **Presentation Deck 1 (Talk Slides):** [Google Slides: The Agent Interoperability Stack](https://docs.google.com/presentation/d/12E7tx-6DkCLqqWFvItu_chxdHILgFS69X9Iu0g6FOb8/edit?slide=id.p#slide=id.p)
-> * **Presentation Deck 2 (Companion Visuals):** [Google Slides: Architecture & Visuals](https://docs.google.com/presentation/d/1bpdmA4iASw5f3rqMmR9joUri--oGDc7iSn9tS7TW3QM/edit?slide=id.p#slide=id.p)
+> * **Presentation Deck 2 (Companion Visuals):** [Google Slides: Architecture & Visuals](https://docs.google.com/presentation/d/1kVJd2UQrwB2DN_zWz_v-Zbk-kUvvZS3T4w0nR9mVxFY/edit?slide=id.p#slide=id.p)
+>
+> | Edition | Stack | Scenarios |
+> |---|---|---|
+> | **This Repo (Python Prototype)** | ADK `v2.6`, A2UI `v0.10`, Temporal Python | Order Tracking, Expense Approval, AI Concierge (3 scenarios) |
+> | **[durable-a2ui](https://github.com/brucearctor/durable-a2ui) (All-Go DevFest Edition)** | ADK-Go `v2.7`, A2A `v2.8`, A2UI `v1.0`, Temporal Go | All 3 above + Room Quorum, CloudGuard AI SRE (`:9003`/`:9004`), Parallel A2A Council + 503 Chaos + `v1→v2` Live Schema Upgrade (5 scenarios) |
 
 **Your UI is a projection of workflow state — durable, recoverable, and alive across devices and crashes.**
 
@@ -76,7 +81,7 @@ This demo proves a different model: the UI is a **durable stream of incremental 
 ## 30-Second Quickstart
 
 ```bash
-git clone https://github.com/temporalio/a2ui-workflow-streams.git
+git clone https://github.com/brucearctor/a2ui-workflow-streams.git
 cd a2ui-workflow-streams
 
 # Nix (recommended — zero setup, includes all deps + cloudflared)
