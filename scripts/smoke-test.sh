@@ -67,7 +67,7 @@ wait_for_url() {
             echo -e "  ${GREEN}✓${NC} $label is ready"
             return 0
         fi
-        (( attempt++ ))
+        attempt=$((attempt + 1))
         sleep 1
     done
 
